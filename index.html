@@ -1,0 +1,735 @@
+<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mapa dinámico de atractivos turísticos de Arauco (Copy)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@300;400;600&display=swap" rel="stylesheet">
+<style>/* required styles */
+
+.leaflet-pane,
+.leaflet-tile,
+.leaflet-marker-icon,
+.leaflet-marker-shadow,
+.leaflet-tile-container,
+.leaflet-pane > svg,
+.leaflet-pane > canvas,
+.leaflet-zoom-box,
+.leaflet-image-layer,
+.leaflet-layer {
+	position: absolute;
+	left: 0;
+	top: 0;
+	}
+.leaflet-container {
+	overflow: hidden;
+	}
+.leaflet-tile,
+.leaflet-marker-icon,
+.leaflet-marker-shadow {
+	-webkit-user-select: none;
+	   -moz-user-select: none;
+	        user-select: none;
+	  -webkit-user-drag: none;
+	}
+/* Prevents IE11 from highlighting tiles in blue */
+.leaflet-tile::selection {
+	background: transparent;
+}
+/* Safari renders non-retina tile on retina better with this, but Chrome is worse */
+.leaflet-safari .leaflet-tile {
+	image-rendering: -webkit-optimize-contrast;
+	}
+/* hack that prevents hw layers "stretching" when loading new tiles */
+.leaflet-safari .leaflet-tile-container {
+	width: 1600px;
+	height: 1600px;
+	-webkit-transform-origin: 0 0;
+	}
+.leaflet-marker-icon,
+.leaflet-marker-shadow {
+	display: block;
+	}
+/* .leaflet-container svg: reset svg max-width decleration shipped in Joomla! (joomla.org) 3.x */
+/* .leaflet-container img: map is broken in FF if you have max-width: 100% on tiles */
+.leaflet-container .leaflet-overlay-pane svg {
+	max-width: none !important;
+	max-height: none !important;
+	}
+.leaflet-container .leaflet-marker-pane img,
+.leaflet-container .leaflet-shadow-pane img,
+.leaflet-container .leaflet-tile-pane img,
+.leaflet-container img.leaflet-image-layer,
+.leaflet-container .leaflet-tile {
+	max-width: none !important;
+	max-height: none !important;
+	width: auto;
+	padding: 0;
+	}
+
+.leaflet-container img.leaflet-tile {
+	/* See: https://bugs.chromium.org/p/chromium/issues/detail?id=600120 */
+	mix-blend-mode: plus-lighter;
+}
+
+.leaflet-container.leaflet-touch-zoom {
+	-ms-touch-action: pan-x pan-y;
+	touch-action: pan-x pan-y;
+	}
+.leaflet-container.leaflet-touch-drag {
+	-ms-touch-action: pinch-zoom;
+	/* Fallback for FF which doesn't support pinch-zoom */
+	touch-action: none;
+	touch-action: pinch-zoom;
+}
+.leaflet-container.leaflet-touch-drag.leaflet-touch-zoom {
+	-ms-touch-action: none;
+	touch-action: none;
+}
+.leaflet-container {
+	-webkit-tap-highlight-color: transparent;
+}
+.leaflet-container a {
+	-webkit-tap-highlight-color: rgba(51, 181, 229, 0.4);
+}
+.leaflet-tile {
+	filter: inherit;
+	visibility: hidden;
+	}
+.leaflet-tile-loaded {
+	visibility: inherit;
+	}
+.leaflet-zoom-box {
+	width: 0;
+	height: 0;
+	-moz-box-sizing: border-box;
+	     box-sizing: border-box;
+	z-index: 800;
+	}
+/* workaround for https://bugzilla.mozilla.org/show_bug.cgi?id=888319 */
+.leaflet-overlay-pane svg {
+	-moz-user-select: none;
+	}
+
+.leaflet-pane         { z-index: 400; }
+
+.leaflet-tile-pane    { z-index: 200; }
+.leaflet-overlay-pane { z-index: 400; }
+.leaflet-shadow-pane  { z-index: 500; }
+.leaflet-marker-pane  { z-index: 600; }
+.leaflet-tooltip-pane   { z-index: 650; }
+.leaflet-popup-pane   { z-index: 700; }
+
+.leaflet-map-pane canvas { z-index: 100; }
+.leaflet-map-pane svg    { z-index: 200; }
+
+.leaflet-vml-shape {
+	width: 1px;
+	height: 1px;
+	}
+.lvml {
+	behavior: url(#default#VML);
+	display: inline-block;
+	position: absolute;
+	}
+
+
+/* control positioning */
+
+.leaflet-control {
+	position: relative;
+	z-index: 800;
+	pointer-events: visiblePainted; /* IE 9-10 doesn't have auto */
+	pointer-events: auto;
+	}
+.leaflet-top,
+.leaflet-bottom {
+	position: absolute;
+	z-index: 1000;
+	pointer-events: none;
+	}
+.leaflet-top {
+	top: 0;
+	}
+.leaflet-right {
+	right: 0;
+	}
+.leaflet-bottom {
+	bottom: 0;
+	}
+.leaflet-left {
+	left: 0;
+	}
+.leaflet-control {
+	float: left;
+	clear: both;
+	}
+.leaflet-right .leaflet-control {
+	float: right;
+	}
+.leaflet-top .leaflet-control {
+	margin-top: 10px;
+	}
+.leaflet-bottom .leaflet-control {
+	margin-bottom: 10px;
+	}
+.leaflet-left .leaflet-control {
+	margin-left: 10px;
+	}
+.leaflet-right .leaflet-control {
+	margin-right: 10px;
+	}
+
+
+/* zoom and fade animations */
+
+.leaflet-fade-anim .leaflet-popup {
+	opacity: 0;
+	-webkit-transition: opacity 0.2s linear;
+	   -moz-transition: opacity 0.2s linear;
+	        transition: opacity 0.2s linear;
+	}
+.leaflet-fade-anim .leaflet-map-pane .leaflet-popup {
+	opacity: 1;
+	}
+.leaflet-zoom-animated {
+	-webkit-transform-origin: 0 0;
+	    -ms-transform-origin: 0 0;
+	        transform-origin: 0 0;
+	}
+svg.leaflet-zoom-animated {
+	will-change: transform;
+}
+
+.leaflet-zoom-anim .leaflet-zoom-animated {
+	-webkit-transition: -webkit-transform 0.25s cubic-bezier(0,0,0.25,1);
+	   -moz-transition:    -moz-transform 0.25s cubic-bezier(0,0,0.25,1);
+	        transition:         transform 0.25s cubic-bezier(0,0,0.25,1);
+	}
+.leaflet-zoom-anim .leaflet-tile,
+.leaflet-pan-anim .leaflet-tile {
+	-webkit-transition: none;
+	   -moz-transition: none;
+	        transition: none;
+	}
+
+.leaflet-zoom-anim .leaflet-zoom-hide {
+	visibility: hidden;
+	}
+
+
+/* cursors */
+
+.leaflet-interactive {
+	cursor: pointer;
+	}
+.leaflet-grab {
+	cursor: -webkit-grab;
+	cursor:    -moz-grab;
+	cursor:         grab;
+	}
+.leaflet-crosshair,
+.leaflet-crosshair .leaflet-interactive {
+	cursor: crosshair;
+	}
+.leaflet-popup-pane,
+.leaflet-control {
+	cursor: auto;
+	}
+.leaflet-dragging .leaflet-grab,
+.leaflet-dragging .leaflet-grab .leaflet-interactive,
+.leaflet-dragging .leaflet-marker-draggable {
+	cursor: move;
+	cursor: -webkit-grabbing;
+	cursor:    -moz-grabbing;
+	cursor:         grabbing;
+	}
+
+/* marker & overlays interactivity */
+.leaflet-marker-icon,
+.leaflet-marker-shadow,
+.leaflet-image-layer,
+.leaflet-pane > svg path,
+.leaflet-tile-container {
+	pointer-events: none;
+	}
+
+.leaflet-marker-icon.leaflet-interactive,
+.leaflet-image-layer.leaflet-interactive,
+.leaflet-pane > svg path.leaflet-interactive,
+svg.leaflet-image-layer.leaflet-interactive path {
+	pointer-events: visiblePainted; /* IE 9-10 doesn't have auto */
+	pointer-events: auto;
+	}
+
+/* visual tweaks */
+
+.leaflet-container {
+	background: #ddd;
+	outline-offset: 1px;
+	}
+.leaflet-container a {
+	color: #0078A8;
+	}
+.leaflet-zoom-box {
+	border: 2px dotted #38f;
+	background: rgba(255,255,255,0.5);
+	}
+
+
+/* general typography */
+.leaflet-container {
+	font-family: "Helvetica Neue", Arial, Helvetica, sans-serif;
+	font-size: 12px;
+	font-size: 0.75rem;
+	line-height: 1.5;
+	}
+
+
+/* general toolbar styles */
+
+.leaflet-bar {
+	box-shadow: 0 1px 5px rgba(0,0,0,0.65);
+	border-radius: 4px;
+	}
+.leaflet-bar a {
+	background-color: #fff;
+	border-bottom: 1px solid #ccc;
+	width: 26px;
+	height: 26px;
+	line-height: 26px;
+	display: block;
+	text-align: center;
+	text-decoration: none;
+	color: black;
+	}
+.leaflet-bar a,
+.leaflet-control-layers-toggle {
+	background-position: 50% 50%;
+	background-repeat: no-repeat;
+	display: block;
+	}
+.leaflet-bar a:hover,
+.leaflet-bar a:focus {
+	background-color: #f4f4f4;
+	}
+.leaflet-bar a:first-child {
+	border-top-left-radius: 4px;
+	border-top-right-radius: 4px;
+	}
+.leaflet-bar a:last-child {
+	border-bottom-left-radius: 4px;
+	border-bottom-right-radius: 4px;
+	border-bottom: none;
+	}
+.leaflet-bar a.leaflet-disabled {
+	cursor: default;
+	background-color: #f4f4f4;
+	color: #bbb;
+	}
+
+.leaflet-touch .leaflet-bar a {
+	width: 30px;
+	height: 30px;
+	line-height: 30px;
+	}
+.leaflet-touch .leaflet-bar a:first-child {
+	border-top-left-radius: 2px;
+	border-top-right-radius: 2px;
+	}
+.leaflet-touch .leaflet-bar a:last-child {
+	border-bottom-left-radius: 2px;
+	border-bottom-right-radius: 2px;
+	}
+
+/* zoom control */
+
+.leaflet-control-zoom-in,
+.leaflet-control-zoom-out {
+	font: bold 18px 'Lucida Console', Monaco, monospace;
+	text-indent: 1px;
+	}
+
+.leaflet-touch .leaflet-control-zoom-in, .leaflet-touch .leaflet-control-zoom-out  {
+	font-size: 22px;
+	}
+
+
+/* layers control */
+
+.leaflet-control-layers {
+	box-shadow: 0 1px 5px rgba(0,0,0,0.4);
+	background: #fff;
+	border-radius: 5px;
+	}
+.leaflet-control-layers-toggle {
+	background-image: url(images/layers.png);
+	width: 36px;
+	height: 36px;
+	}
+.leaflet-retina .leaflet-control-layers-toggle {
+	background-image: url(images/layers-2x.png);
+	background-size: 26px 26px;
+	}
+.leaflet-touch .leaflet-control-layers-toggle {
+	width: 44px;
+	height: 44px;
+	}
+.leaflet-control-layers .leaflet-control-layers-list,
+.leaflet-control-layers-expanded .leaflet-control-layers-toggle {
+	display: none;
+	}
+.leaflet-control-layers-expanded .leaflet-control-layers-list {
+	display: block;
+	position: relative;
+	}
+.leaflet-control-layers-expanded {
+	padding: 6px 10px 6px 6px;
+	color: #333;
+	background: #fff;
+	}
+.leaflet-control-layers-scrollbar {
+	overflow-y: scroll;
+	overflow-x: hidden;
+	padding-right: 5px;
+	}
+.leaflet-control-layers-selector {
+	margin-top: 2px;
+	position: relative;
+	top: 1px;
+	}
+.leaflet-control-layers label {
+	display: block;
+	font-size: 13px;
+	font-size: 1.08333em;
+	}
+.leaflet-control-layers-separator {
+	height: 0;
+	border-top: 1px solid #ddd;
+	margin: 5px -10px 5px -6px;
+	}
+
+/* Default icon URLs */
+.leaflet-default-icon-path { /* used only in path-guessing heuristic, see L.Icon.Default */
+	background-image: url(images/marker-icon.png);
+	}
+
+
+/* attribution and scale controls */
+
+.leaflet-container .leaflet-control-attribution {
+	background: #fff;
+	background: rgba(255, 255, 255, 0.8);
+	margin: 0;
+	}
+.leaflet-control-attribution,
+.leaflet-control-scale-line {
+	padding: 0 5px;
+	color: #333;
+	line-height: 1.4;
+	}
+.leaflet-control-attribution a {
+	text-decoration: none;
+	}
+.leaflet-control-attribution a:hover,
+.leaflet-control-attribution a:focus {
+	text-decoration: underline;
+	}
+.leaflet-attribution-flag {
+	display: inline !important;
+	vertical-align: baseline !important;
+	width: 1em;
+	height: 0.6669em;
+	}
+.leaflet-left .leaflet-control-scale {
+	margin-left: 5px;
+	}
+.leaflet-bottom .leaflet-control-scale {
+	margin-bottom: 5px;
+	}
+.leaflet-control-scale-line {
+	border: 2px solid #777;
+	border-top: none;
+	line-height: 1.1;
+	padding: 2px 5px 1px;
+	white-space: nowrap;
+	-moz-box-sizing: border-box;
+	     box-sizing: border-box;
+	background: rgba(255, 255, 255, 0.8);
+	text-shadow: 1px 1px #fff;
+	}
+.leaflet-control-scale-line:not(:first-child) {
+	border-top: 2px solid #777;
+	border-bottom: none;
+	margin-top: -2px;
+	}
+.leaflet-control-scale-line:not(:first-child):not(:last-child) {
+	border-bottom: 2px solid #777;
+	}
+
+.leaflet-touch .leaflet-control-attribution,
+.leaflet-touch .leaflet-control-layers,
+.leaflet-touch .leaflet-bar {
+	box-shadow: none;
+	}
+.leaflet-touch .leaflet-control-layers,
+.leaflet-touch .leaflet-bar {
+	border: 2px solid rgba(0,0,0,0.2);
+	background-clip: padding-box;
+	}
+
+
+/* popup */
+
+.leaflet-popup {
+	position: absolute;
+	text-align: center;
+	margin-bottom: 20px;
+	}
+.leaflet-popup-content-wrapper {
+	padding: 1px;
+	text-align: left;
+	border-radius: 12px;
+	}
+.leaflet-popup-content {
+	margin: 13px 24px 13px 20px;
+	line-height: 1.3;
+	font-size: 13px;
+	font-size: 1.08333em;
+	min-height: 1px;
+	}
+.leaflet-popup-content p {
+	margin: 17px 0;
+	margin: 1.3em 0;
+	}
+.leaflet-popup-tip-container {
+	width: 40px;
+	height: 20px;
+	position: absolute;
+	left: 50%;
+	margin-top: -1px;
+	margin-left: -20px;
+	overflow: hidden;
+	pointer-events: none;
+	}
+.leaflet-popup-tip {
+	width: 17px;
+	height: 17px;
+	padding: 1px;
+
+	margin: -10px auto 0;
+	pointer-events: auto;
+
+	-webkit-transform: rotate(45deg);
+	   -moz-transform: rotate(45deg);
+	    -ms-transform: rotate(45deg);
+	        transform: rotate(45deg);
+	}
+.leaflet-popup-content-wrapper,
+.leaflet-popup-tip {
+	background: white;
+	color: #333;
+	box-shadow: 0 3px 14px rgba(0,0,0,0.4);
+	}
+.leaflet-container a.leaflet-popup-close-button {
+	position: absolute;
+	top: 0;
+	right: 0;
+	border: none;
+	text-align: center;
+	width: 24px;
+	height: 24px;
+	font: 16px/24px Tahoma, Verdana, sans-serif;
+	color: #757575;
+	text-decoration: none;
+	background: transparent;
+	}
+.leaflet-container a.leaflet-popup-close-button:hover,
+.leaflet-container a.leaflet-popup-close-button:focus {
+	color: #585858;
+	}
+.leaflet-popup-scrolled {
+	overflow: auto;
+	}
+
+.leaflet-oldie .leaflet-popup-content-wrapper {
+	-ms-zoom: 1;
+	}
+.leaflet-oldie .leaflet-popup-tip {
+	width: 24px;
+	margin: 0 auto;
+
+	-ms-filter: "progid:DXImageTransform.Microsoft.Matrix(M11=0.70710678, M12=0.70710678, M21=-0.70710678, M22=0.70710678)";
+	filter: progid:DXImageTransform.Microsoft.Matrix(M11=0.70710678, M12=0.70710678, M21=-0.70710678, M22=0.70710678);
+	}
+
+.leaflet-oldie .leaflet-control-zoom,
+.leaflet-oldie .leaflet-control-layers,
+.leaflet-oldie .leaflet-popup-content-wrapper,
+.leaflet-oldie .leaflet-popup-tip {
+	border: 1px solid #999;
+	}
+
+
+/* div icon */
+
+.leaflet-div-icon {
+	background: #fff;
+	border: 1px solid #666;
+	}
+
+
+/* Tooltip */
+/* Base styles for the element that has a tooltip */
+.leaflet-tooltip {
+	position: absolute;
+	padding: 6px;
+	background-color: #fff;
+	border: 1px solid #fff;
+	border-radius: 3px;
+	color: #222;
+	white-space: nowrap;
+	-webkit-user-select: none;
+	-moz-user-select: none;
+	-ms-user-select: none;
+	user-select: none;
+	pointer-events: none;
+	box-shadow: 0 1px 3px rgba(0,0,0,0.4);
+	}
+.leaflet-tooltip.leaflet-interactive {
+	cursor: pointer;
+	pointer-events: auto;
+	}
+.leaflet-tooltip-top:before,
+.leaflet-tooltip-bottom:before,
+.leaflet-tooltip-left:before,
+.leaflet-tooltip-right:before {
+	position: absolute;
+	pointer-events: none;
+	border: 6px solid transparent;
+	background: transparent;
+	content: "";
+	}
+
+/* Directions */
+
+.leaflet-tooltip-bottom {
+	margin-top: 6px;
+}
+.leaflet-tooltip-top {
+	margin-top: -6px;
+}
+.leaflet-tooltip-bottom:before,
+.leaflet-tooltip-top:before {
+	left: 50%;
+	margin-left: -6px;
+	}
+.leaflet-tooltip-top:before {
+	bottom: 0;
+	margin-bottom: -12px;
+	border-top-color: #fff;
+	}
+.leaflet-tooltip-bottom:before {
+	top: 0;
+	margin-top: -12px;
+	margin-left: -6px;
+	border-bottom-color: #fff;
+	}
+.leaflet-tooltip-left {
+	margin-left: -6px;
+}
+.leaflet-tooltip-right {
+	margin-left: 6px;
+}
+.leaflet-tooltip-left:before,
+.leaflet-tooltip-right:before {
+	top: 50%;
+	margin-top: -6px;
+	}
+.leaflet-tooltip-left:before {
+	right: 0;
+	margin-right: -12px;
+	border-left-color: #fff;
+	}
+.leaflet-tooltip-right:before {
+	left: 0;
+	margin-left: -12px;
+	border-right-color: #fff;
+	}
+
+/* Printing */
+
+@media print {
+	/* Prevent printers from removing background-images of controls. */
+	.leaflet-control {
+		-webkit-print-color-adjust: exact;
+		print-color-adjust: exact;
+		}
+	}
+
+:root{--bg:#041a3d;--pn:#072a5c;--ink:#eef4fb;--mute:#a9bfd9;--acc:#7cc4f2;--edge:rgba(124,196,242,.35);--nat:#2e8b57;--cul:#d0602e}
+*{box-sizing:border-box}html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:15px/1.4 "Source Sans 3",system-ui,sans-serif}
+.wrap{display:flex;flex-direction:column;height:100vh}
+.logos{display:flex;justify-content:space-between;align-items:center;background:#fff;padding:5px 18px;gap:12px}.logos img{height:34px;width:auto;object-fit:contain}
+.bar{display:flex;align-items:center;gap:14px;flex-wrap:wrap;background:var(--pn);padding:8px 14px;border-bottom:1px solid var(--edge)}
+.back-home{font:13.5px "Source Sans 3",sans-serif;color:var(--ink);text-decoration:none;border:1px solid var(--edge);background:rgba(124,196,242,.08);padding:4px 11px;border-radius:14px;white-space:nowrap;transition:background .15s,border-color .15s}
+.back-home:hover,.back-home:focus-visible{background:rgba(124,196,242,.22);border-color:var(--acc);outline:none}
+.bar h1{font-size:18px;font-weight:400;margin:0;letter-spacing:.02em;flex:1;min-width:240px}.bar h1 small{display:block;font-size:13px;color:var(--mute)}
+.chips{display:flex;gap:6px}.chip{font:14px "Source Sans 3",sans-serif;background:transparent;color:var(--ink);border:1px solid var(--edge);padding:4px 12px;border-radius:14px;cursor:pointer;display:flex;align-items:center;gap:6px}
+.chip[aria-pressed=true]{background:rgba(124,196,242,.22);border-color:var(--acc)}.chip i{width:11px;height:11px;border-radius:50%;display:inline-block}
+#q{font:14px "Source Sans 3",sans-serif;background:var(--bg);color:var(--ink);border:1px solid var(--edge);padding:5px 10px;width:220px}
+#n{font-size:13px;color:var(--mute)}
+#map{flex:1;background:#a8d4f3}
+.leaflet-container{background:#a8d4f3;font:inherit}
+.leaflet-popup-content-wrapper{border-radius:2px;padding:0;background:#072a5c;color:var(--ink);box-shadow:0 4px 18px rgba(0,0,0,.45)}
+.leaflet-popup-tip{background:#072a5c}.leaflet-popup-content{margin:0;width:360px!important}
+.leaflet-container a.leaflet-popup-close-button{color:#fff;font-size:22px;top:6px;right:6px}
+.fi header{padding:10px 34px 8px 14px;border-bottom:1px solid var(--edge)}.fi .cd{font-size:12px;color:var(--mute)}.fi h2{font-size:17px;font-weight:600;margin:2px 0 0;line-height:1.25}
+.fi .bd{max-height:min(52vh,440px);overflow-y:auto;padding:10px 14px 12px}
+.fi img{width:100%;max-height:200px;object-fit:cover;display:block}.fi figcaption{font-size:11.5px;color:var(--mute);margin:3px 0 8px;line-height:1.3}
+.fi .nof{font-size:12px;color:var(--mute);border:1px dashed var(--edge);padding:8px;text-align:center;margin-bottom:8px}
+.fi table{width:100%;border-collapse:collapse;font-size:13.5px;margin-bottom:6px}.fi td{padding:4px 0;border-bottom:1px solid rgba(124,196,242,.18);vertical-align:top}.fi td:first-child{color:var(--mute);width:96px}
+.fi h3{font-size:13px;color:var(--acc);margin:10px 0 3px;text-transform:uppercase;letter-spacing:.04em}.fi p{margin:0;font-size:14px}
+.tag{display:inline-block;font-size:11px;font-weight:600;background:#f2c94c;color:#041a3d;padding:1px 6px;margin-left:6px}
+.k{display:inline-block;font-size:11px;font-weight:600;color:#fff;padding:1px 6px;margin-left:4px}
+.lgd{background:rgba(7,42,92,.92);color:var(--ink);padding:8px 10px;font-size:13px;border:1px solid var(--edge)}.lgd div{display:flex;align-items:center;gap:7px;margin:2px 0}.lgd i{width:12px;height:12px;border-radius:50%;display:inline-block;border:2px solid}.lgd .ln{width:22px;border-top:3px dotted #6b6b6b;height:0}
+.src{font-size:11.5px;color:var(--mute);background:var(--pn);padding:4px 14px;border-top:1px solid var(--edge)}
+.leaflet-tooltip{font:13px "Source Sans 3",sans-serif}
+@media(max-width:700px){.logos img{height:24px}#q{width:100%}.leaflet-popup-content{width:280px!important}}
+</style></head><body><div class="wrap">
+<div class="logos" role="group" aria-label="Instituciones participantes"><img class="gore" src="logos/gore.png" alt="Gobierno Regional del Biobío"><img src="logos/muni.png" alt="Municipalidad de Arauco"><img src="logos/pladetur.png" alt="PLADETUR Arauco, Plan de Desarrollo Turístico"><img class="rau" src="logos/rau.png" alt="RAU Consultores en Turismo"></div>
+<div class="bar"><a class="back-home" href="./inicio.html">← Volver al inicio</a><h1>MAPA DINÁMICO DE ATRACTIVOS TURÍSTICOS · COMUNA DE ARAUCO<small>Haga clic en un atractivo para desplegar su ficha</small></h1>
+<div class="chips" role="group" aria-label="Filtrar por categoría"><button class="chip" data-k="Natural" aria-pressed="true"><i style="background:var(--nat)"></i>Natural</button><button class="chip" data-k="Cultural" aria-pressed="true"><i style="background:var(--cul)"></i>Cultural</button></div>
+<input id="q" type="search" placeholder="Buscar atractivo…" aria-label="Buscar atractivo por nombre" list="dl"><datalist id="dl"></datalist><span id="n"></span></div>
+<div id="map" role="application" aria-label="Mapa de atractivos turísticos de Arauco"></div>
+<div class="src">Mapa base: Mapa Base Comunal de Arauco, RAU Consultores para la Municipalidad de Arauco, dic. 2026 · Fichas: Catastro Nacional de Recursos Turísticos 2026 (Municipalidad de Arauco) y atractivos propuestos por el equipo técnico · Fotografías: Wikimedia Commons</div>
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"></script>
+<script>
+const BASE={"type":"FeatureCollection","features":[{"type":"Feature","properties":{"n":"Ca\u00f1ete"},"geometry":{"type":"Polygon","coordinates":[[[-73.1141,-37.7035],[-73.1105,-37.7208],[-73.1027,-37.7264],[-73.0811,-37.7206],[-73.0725,-37.7099],[-73.0687,-37.7094],[-73.0406,-37.7101],[-73.0342,-37.7178],[-73.0235,-37.7215],[-73.0245,-37.7273],[-73.019,-37.7358],[-73.0163,-37.7529],[-73.0233,-37.7574],[-73.025,-37.765],[-73.0397,-37.7732],[-73.0414,-37.7797],[-73.0334,-37.7863],[-73.0234,-37.8044],[-73.0301,-37.811],[-73.0384,-37.8307],[-73.0477,-37.8373],[-73.0449,-37.8397],[-73.0469,-37.8445],[-73.0701,-37.8538],[-73.0768,-37.8624],[-73.0922,-37.8595],[-73.0978,-37.8626],[-73.1086,-37.8597],[-73.1155,-37.8625],[-73.1315,-37.8504],[-73.1482,-37.8479],[-73.1539,-37.8554],[-73.172,-37.8548],[-73.1752,-37.8608],[-73.1831,-37.8635],[-73.1845,-37.8684],[-73.19,-37.8694],[-73.1923,-37.8742],[-73.202,-37.8762],[-73.2091,-37.875],[-73.2155,-37.8633],[-73.2203,-37.8608],[-73.2332,-37.8646],[-73.2446,-37.8544],[-73.2495,-37.8422],[-73.2753,-37.8393],[-73.2714,-37.8463],[-73.2564,-37.8526],[-73.2585,-37.8591],[-73.2665,-37.8676],[-73.2915,-37.8799],[-73.3036,-37.896],[-73.316,-37.9014],[-73.3231,-37.9131],[-73.3226,-37.9166],[-73.3123,-37.9213],[-73.292,-37.9226],[-73.2905,-37.9279],[-73.2971,-37.9404],[-73.3257,-37.9489],[-73.3523,-37.9461],[-73.346,-37.9528],[-73.3383,-37.9549],[-73.3312,-37.9676],[-73.3214,-37.9733],[-73.3144,-37.9715],[-73.3064,-37.9755],[-73.3143,-37.989],[-73.3114,-37.992],[-73.3124,-37.9988],[-73.2909,-38.0193],[-73.2703,-38.02],[-73.2606,-38.0475],[-73.252,-38.0603],[-73.2651,-38.0587],[-73.2685,-38.0675],[-73.2879,-38.0713],[-73.3004,-38.0622],[-73.3115,-38.0637],[-73.3157,-38.0698],[-73.3037,-38.0857],[-73.3008,-38.1001],[-73.3041,-38.1079],[-73.3184,-38.1146],[-73.3541,-38.1179],[-73.3753,-38.1286],[-73.3805,-38.1274],[-73.39,-38.1172],[-73.4144,-38.1132],[-73.4184,-38.1152],[-73.4207,-38.1249],[-73.4268,-38.1277],[-73.4351,-38.1227],[-73.4342,-38.1268],[-73.4443,-38.1307],[-73.4467,-38.1287],[-73.4467,-38.1157],[-73.4521,-38.1163],[-73.4545,-38.0818],[-73.4789,-37.9945],[-73.5209,-37.9112],[-73.5453,-37.8698],[-73.5396,-37.8706],[-73.5399,-37.8628],[-73.532,-37.8621],[-73.5331,-37.859],[-73.5284,-37.8588],[-73.5268,-37.8542],[-73.5179,-37.8534],[-73.5178,-37.8464],[-73.5055,-37.8459],[-73.4963,-37.8395],[-73.4843,-37.8156],[-73.4759,-37.8083],[-73.4754,-37.7898],[-73.4683,-37.7839],[-73.4707,-37.7789],[-73.4654,-37.776],[-73.4573,-37.7543],[-73.4426,-37.7388],[-73.4341,-37.7144],[-73.4248,-37.7076],[-73.4129,-37.7054],[-73.4037,-37.7141],[-73.3908,-37.6964],[-73.3884,-37.7101],[-73.3779,-37.7081],[-73.3726,-37.7118],[-73.371,-37.7069],[-73.376,-37.7064],[-73.3756,-37.7004],[-73.3662,-37.692],[-73.3448,-37.6982],[-73.3348,-37.7116],[-73.3242,-37.717],[-73.3156,-37.716],[-73.2885,-37.7259],[-73.27,-37.74],[-73.246,-37.7466],[-73.2409,-37.7444],[-73.2312,-37.7468],[-73.2219,-37.745],[-73.2236,-37.7411],[-73.2159,-37.7299],[-73.2149,-37.7224],[-73.1985,-37.7187],[-73.1695,-37.7239],[-73.1479,-37.7162],[-73.1303,-37.7171],[-73.1141,-37.7035]]]}},{"type":"Feature","properties":{"n":"Curanilahue"},"geometry":{"type":"Polygon","coordinates":[[[-73.1456,-37.3595],[-73.1269,-37.3557],[-73.1158,-37.367],[-73.1186,-37.3805],[-73.1149,-37.3843],[-73.1155,-37.3892],[-73.1227,-37.3935],[-73.1141,-37.4026],[-73.1257,-37.4134],[-73.1258,-37.4206],[-73.1215,-37.4282],[-73.0862,-37.428],[-73.0843,-37.4356],[-73.069,-37.4395],[-73.0609,-37.4369],[-73.0536,-37.4406],[-73.0488,-37.4395],[-73.0374,-37.4476],[-73.0297,-37.4441],[-73.0228,-37.447],[-73.0188,-37.4407],[-73.0087,-37.4401],[-72.9858,-37.4464],[-72.9876,-37.4489],[-72.9833,-37.4506],[-72.9813,-37.4567],[-72.9831,-37.4674],[-72.9896,-37.4746],[-72.9966,-37.4765],[-73.0046,-37.4735],[-73.003,-37.4786],[-73.0086,-37.483],[-73.0078,-37.4862],[-73.0131,-37.488],[-73.0233,-37.4994],[-73.0139,-37.5071],[-73.0143,-37.5228],[-73.0078,-37.5224],[-73.0044,-37.5254],[-73.0086,-37.5316],[-73.0092,-37.5476],[-73.017,-37.5505],[-73.0136,-37.5584],[-73.0212,-37.5604],[-73.0287,-37.571],[-73.0329,-37.5723],[-73.0302,-37.5779],[-73.0615,-37.5944],[-73.0653,-37.5996],[-73.0538,-37.6079],[-73.0627,-37.6196],[-73.0708,-37.6173],[-73.0739,-37.6279],[-73.0683,-37.6353],[-73.0641,-37.6349],[-73.0587,-37.6397],[-73.0644,-37.648],[-73.0698,-37.6502],[-73.0682,-37.6599],[-73.0783,-37.6623],[-73.0817,-37.677],[-73.1048,-37.6775],[-73.106,-37.6875],[-73.118,-37.6876],[-73.1197,-37.6824],[-73.1266,-37.6815],[-73.1263,-37.6753],[-73.1212,-37.6728],[-73.1235,-37.6665],[-73.1173,-37.6605],[-73.1268,-37.6489],[-73.1268,-37.6405],[-73.1314,-37.6347],[-73.1397,-37.6353],[-73.153,-37.6274],[-73.1634,-37.6075],[-73.1761,-37.6062],[-73.1777,-37.6036],[-73.184,-37.6056],[-73.1843,-37.6022],[-73.1891,-37.603],[-73.2002,-37.598],[-73.2056,-37.5994],[-73.2109,-37.5944],[-73.2137,-37.597],[-73.245,-37.6012],[-73.257,-37.5968],[-73.2793,-37.5991],[-73.2921,-37.5946],[-73.3125,-37.5943],[-73.3226,-37.5827],[-73.3367,-37.5823],[-73.3405,-37.5787],[-73.3449,-37.5799],[-73.3536,-37.5762],[-73.3638,-37.5637],[-73.3734,-37.5603],[-73.375,-37.5545],[-73.3825,-37.5506],[-73.3819,-37.5473],[-73.3871,-37.5511],[-73.3879,-37.5479],[-73.3941,-37.5496],[-73.3998,-37.5462],[-73.3999,-37.5515],[-73.4045,-37.5464],[-73.4267,-37.5437],[-73.4296,-37.5447],[-73.4296,-37.5498],[-73.4362,-37.5522],[-73.4369,-37.5551],[-73.4307,-37.5604],[-73.4388,-37.559],[-73.4401,-37.5542],[-73.4452,-37.552],[-73.4423,-37.5512],[-73.4448,-37.543],[-73.4412,-37.5373],[-73.445,-37.5321],[-73.4425,-37.5296],[-73.4444,-37.52],[-73.4384,-37.5176],[-73.4416,-37.5145],[-73.4333,-37.5069],[-73.4329,-37.4982],[-73.4257,-37.4873],[-73.4272,-37.4781],[-73.4237,-37.4793],[-73.4187,-37.4759],[-73.4354,-37.4696],[-73.4413,-37.464],[-73.4888,-37.4525],[-73.4796,-37.4305],[-73.4966,-37.4298],[-73.5056,-37.4251],[-73.5005,-37.4199],[-73.497,-37.4007],[-73.4901,-37.396],[-73.4866,-37.3841],[-73.4671,-37.3851],[-73.4489,-37.3785],[-73.4413,-37.3627],[-73.4266,-37.3676],[-73.4198,-37.354],[-73.4151,-37.3528],[-73.3987,-37.3288],[-73.3939,-37.3299],[-73.3966,-37.3354],[-73.3909,-37.3556],[-73.3802,-37.3464],[-73.3454,-37.3504],[-73.3396,-37.3542],[-73.3338,-37.3453],[-73.3276,-37.3487],[-73.3224,-37.3464],[-73.3206,-37.3514],[-73.3065,-37.3597],[-73.2994,-37.3546],[-73.2955,-37.3451],[-73.2875,-37.3469],[-73.2886,-37.3396],[-73.279,-37.3296],[-73.2728,-37.3402],[-73.2598,-37.3347],[-73.2527,-37.3371],[-73.2492,-37.3492],[-73.2234,-37.357],[-73.2076,-37.3541],[-73.1954,-37.3573],[-73.1907,-37.354],[-73.1698,-37.3532],[-73.1478,-37.3559],[-73.1456,-37.3595]]]}},{"type":"Feature","properties":{"n":"Lebu"},"geometry":{"type":"MultiPolygon","coordinates":[[[[-73.5973,-37.4396],[-73.5904,-37.4412],[-73.5893,-37.4465],[-73.5791,-37.4503],[-73.5733,-37.4459],[-73.5587,-37.451],[-73.5533,-37.4479],[-73.5408,-37.4503],[-73.5362,-37.4447],[-73.5234,-37.439],[-73.5215,-37.4302],[-73.5159,-37.4235],[-73.5073,-37.4215],[-73.5044,-37.4223],[-73.504,-37.4269],[-73.4966,-37.4298],[-73.4796,-37.4305],[-73.4888,-37.4525],[-73.4413,-37.464],[-73.4354,-37.4696],[-73.4187,-37.4759],[-73.4237,-37.4793],[-73.4272,-37.4781],[-73.4257,-37.4873],[-73.4329,-37.4982],[-73.4333,-37.5069],[-73.4416,-37.5145],[-73.4384,-37.5176],[-73.4444,-37.52],[-73.4425,-37.5296],[-73.445,-37.5321],[-73.4412,-37.5373],[-73.4448,-37.5479],[-73.4423,-37.5512],[-73.4515,-37.5518],[-73.4522,-37.5555],[-73.449,-37.5572],[-73.4518,-37.5624],[-73.4634,-37.5582],[-73.4636,-37.564],[-73.4544,-37.5713],[-73.4637,-37.5764],[-73.4696,-37.5881],[-73.4754,-37.5901],[-73.4737,-37.5956],[-73.4761,-37.5992],[-73.4894,-37.6021],[-73.4928,-37.6006],[-73.4962,-37.5915],[-73.5023,-37.5914],[-73.5037,-37.5985],[-73.4952,-37.6042],[-73.5031,-37.608],[-73.5023,-37.6114],[-73.5065,-37.6152],[-73.5078,-37.6083],[-73.525,-37.5962],[-73.5295,-37.5867],[-73.5385,-37.5825],[-73.5409,-37.585],[-73.5362,-37.5914],[-73.5395,-37.5974],[-73.5379,-37.6013],[-73.5344,-37.6016],[-73.533,-37.6092],[-73.5169,-37.6162],[-73.5145,-37.6299],[-73.5086,-37.6372],[-73.5047,-37.6517],[-73.4989,-37.6533],[-73.497,-37.6483],[-73.4937,-37.6482],[-73.5054,-37.6607],[-73.5194,-37.6672],[-73.5173,-37.67],[-73.52,-37.6821],[-73.5014,-37.6897],[-73.4998,-37.6944],[-73.5071,-37.7117],[-73.507,-37.7184],[-73.512,-37.7248],[-73.5097,-37.7286],[-73.5139,-37.7347],[-73.5119,-37.7388],[-73.5149,-37.748],[-73.5305,-37.7669],[-73.5349,-37.7772],[-73.542,-37.7775],[-73.5462,-37.7811],[-73.5513,-37.7905],[-73.5509,-37.7994],[-73.5576,-37.8074],[-73.573,-37.8116],[-73.5785,-37.8163],[-73.5829,-37.816],[-73.6401,-37.7411],[-73.6549,-37.7271],[-73.6644,-37.7261],[-73.6651,-37.7213],[-73.6554,-37.7217],[-73.652,-37.717],[-73.6547,-37.7109],[-73.6605,-37.7126],[-73.6635,-37.7098],[-73.6546,-37.7083],[-73.6515,-37.7009],[-73.6532,-37.6966],[-73.6598,-37.6938],[-73.6554,-37.6914],[-73.6593,-37.6865],[-73.6547,-37.6826],[-73.6544,-37.6774],[-73.6587,-37.6646],[-73.6672,-37.6559],[-73.6622,-37.6478],[-73.6668,-37.6386],[-73.6729,-37.6304],[-73.6803,-37.6297],[-73.6765,-37.6229],[-73.6743,-37.6025],[-73.6688,-37.5918],[-73.6649,-37.5965],[-73.6563,-37.5964],[-73.6429,-37.583],[-73.644,-37.5792],[-73.6401,-37.5755],[-73.6468,-37.5679],[-73.6479,-37.5605],[-73.6453,-37.5565],[-73.6378,-37.5568],[-73.6339,-37.551],[-73.6302,-37.5507],[-73.6334,-37.546],[-73.629,-37.5471],[-73.617,-37.5371],[-73.6144,-37.5407],[-73.6055,-37.5371],[-73.5979,-37.5282],[-73.5968,-37.5127],[-73.5891,-37.5041],[-73.5971,-37.4731],[-73.5915,-37.4678],[-73.5907,-37.46],[-73.5973,-37.4396]]],[[[-73.9599,-38.3166],[-73.9325,-38.3207],[-73.9321,-38.3236],[-73.9131,-38.3341],[-73.9126,-38.3379],[-73.9022,-38.3441],[-73.8883,-38.3623],[-73.8781,-38.3682],[-73.8657,-38.3689],[-73.8634,-38.3807],[-73.8703,-38.3972],[-73.8779,-38.4027],[-73.8851,-38.418],[-73.9071,-38.4178],[-73.9056,-38.4157],[-73.9161,-38.4112],[-73.9287,-38.4134],[-73.9307,-38.419],[-73.9328,-38.4185],[-73.9313,-38.4135],[-73.9348,-38.4142],[-73.9347,-38.4173],[-73.94,-38.418],[-73.9359,-38.4164],[-73.9364,-38.4115],[-73.9296,-38.4077],[-73.9296,-38.3951],[-73.9355,-38.3834],[-73.949,-38.3785],[-73.9507,-38.3729],[-73.9463,-38.369],[-73.9438,-38.3563],[-73.9525,-38.3493],[-73.9534,-38.343],[-73.9455,-38.3347],[-73.9476,-38.3279],[-73.9557,-38.3282],[-73.9562,-38.3218],[-73.9614,-38.3196],[-73.9599,-38.3166]]]]}},{"type":"Feature","properties":{"n":"Los Alamos"},"geometry":{"type":"Polygon","coordinates":[[[-73.118,-37.6876],[-73.1244,-37.689],[-73.1165,-37.6952],[-73.1141,-37.7035],[-73.1289,-37.7166],[-73.1479,-37.7162],[-73.1695,-37.7239],[-73.1985,-37.7187],[-73.2149,-37.7224],[-73.2159,-37.7299],[-73.2236,-37.7411],[-73.2219,-37.745],[-73.2312,-37.7468],[-73.2655,-37.7418],[-73.2885,-37.7259],[-73.3052,-37.7187],[-73.3242,-37.717],[-73.3348,-37.7116],[-73.3417,-37.7004],[-73.3525,-37.6943],[-73.3662,-37.692],[-73.3701,-37.6972],[-73.3736,-37.6966],[-73.376,-37.7064],[-73.371,-37.7069],[-73.3726,-37.7118],[-73.3779,-37.7081],[-73.3884,-37.7101],[-73.3908,-37.6964],[-73.4037,-37.7141],[-73.4129,-37.7054],[-73.4248,-37.7076],[-73.4341,-37.7144],[-73.4426,-37.7388],[-73.4573,-37.7543],[-73.4654,-37.776],[-73.4707,-37.7789],[-73.4683,-37.7839],[-73.4754,-37.7898],[-73.4759,-37.8083],[-73.4843,-37.8156],[-73.4963,-37.8395],[-73.5055,-37.8459],[-73.5178,-37.8464],[-73.5179,-37.8534],[-73.5268,-37.8542],[-73.5284,-37.8588],[-73.5331,-37.859],[-73.532,-37.8621],[-73.5399,-37.8628],[-73.5396,-37.8706],[-73.5453,-37.8698],[-73.5817,-37.8163],[-73.5576,-37.8074],[-73.5509,-37.7994],[-73.5513,-37.7905],[-73.5462,-37.7811],[-73.542,-37.7775],[-73.5349,-37.7772],[-73.5305,-37.7669],[-73.5149,-37.748],[-73.5119,-37.7388],[-73.5139,-37.7347],[-73.5097,-37.7286],[-73.512,-37.7248],[-73.507,-37.7184],[-73.5071,-37.7117],[-73.4998,-37.6944],[-73.5014,-37.6897],[-73.52,-37.6821],[-73.5173,-37.67],[-73.5194,-37.6672],[-73.5054,-37.6607],[-73.4937,-37.6482],[-73.497,-37.6483],[-73.4989,-37.6533],[-73.5047,-37.6517],[-73.5086,-37.6372],[-73.5145,-37.6299],[-73.5169,-37.6162],[-73.533,-37.6092],[-73.5344,-37.6016],[-73.5379,-37.6013],[-73.5395,-37.5974],[-73.5362,-37.5914],[-73.5409,-37.585],[-73.5385,-37.5825],[-73.5295,-37.5867],[-73.525,-37.5962],[-73.5078,-37.6083],[-73.5055,-37.6154],[-73.5031,-37.608],[-73.4952,-37.6042],[-73.5037,-37.5985],[-73.5023,-37.5914],[-73.4962,-37.5915],[-73.4928,-37.6006],[-73.4894,-37.6021],[-73.4785,-37.6008],[-73.474,-37.5968],[-73.4754,-37.5901],[-73.4696,-37.5881],[-73.4637,-37.5764],[-73.4544,-37.5713],[-73.4636,-37.564],[-73.4634,-37.5582],[-73.4518,-37.5624],[-73.449,-37.5572],[-73.4522,-37.5555],[-73.45,-37.5507],[-73.4401,-37.5542],[-73.4388,-37.559],[-73.4307,-37.5604],[-73.4369,-37.5551],[-73.4362,-37.5522],[-73.4296,-37.5498],[-73.4296,-37.5447],[-73.4267,-37.5437],[-73.4045,-37.5464],[-73.3999,-37.5515],[-73.3998,-37.5462],[-73.3941,-37.5496],[-73.3879,-37.5479],[-73.3871,-37.5511],[-73.3819,-37.5473],[-73.3825,-37.5506],[-73.375,-37.5545],[-73.3734,-37.5603],[-73.3638,-37.5637],[-73.3536,-37.5762],[-73.3449,-37.5799],[-73.3405,-37.5787],[-73.3367,-37.5823],[-73.3226,-37.5827],[-73.3125,-37.5943],[-73.2921,-37.5946],[-73.2793,-37.5991],[-73.257,-37.5968],[-73.245,-37.6012],[-73.2137,-37.597],[-73.2109,-37.5944],[-73.2056,-37.5994],[-73.2002,-37.598],[-73.1891,-37.603],[-73.1843,-37.6022],[-73.184,-37.6056],[-73.1777,-37.6036],[-73.1617,-37.6082],[-73.1583,-37.6132],[-73.1591,-37.6189],[-73.153,-37.6274],[-73.1397,-37.6353],[-73.1314,-37.6347],[-73.1268,-37.6405],[-73.1268,-37.6489],[-73.1173,-37.6605],[-73.1235,-37.6665],[-73.1212,-37.6728],[-73.1263,-37.6753],[-73.1266,-37.6815],[-73.1197,-37.6824],[-73.118,-37.6876]]]}},{"type":"Feature","properties":{"n":"Nacimiento"},"geometry":{"type":"Polygon","coordinates":[[[-72.6714,-37.3728],[-72.6666,-37.3895],[-72.6711,-37.4203],[-72.6841,-37.4447],[-72.6816,-37.4483],[-72.6817,-37.4758],[-72.6741,-37.4831],[-72.6535,-37.4912],[-72.6088,-37.4996],[-72.5998,-37.5049],[-72.595,-37.5121],[-72.6037,-37.5203],[-72.6191,-37.5223],[-72.6139,-37.5317],[-72.6194,-37.5341],[-72.6247,-37.5318],[-72.6528,-37.5344],[-72.6462,-37.5543],[-72.6499,-37.5673],[-72.6389,-37.5688],[-72.6425,-37.5849],[-72.6377,-37.5886],[-72.6333,-37.5999],[-72.6508,-37.6158],[-72.658,-37.6271],[-72.6657,-37.6295],[-72.6671,-37.6255],[-72.6811,-37.6236],[-72.6857,-37.6178],[-72.7132,-37.626],[-72.7222,-37.6234],[-72.7276,-37.6258],[-72.7314,-37.6166],[-72.7414,-37.6182],[-72.7496,-37.6125],[-72.7568,-37.6122],[-72.7662,-37.5956],[-72.7758,-37.5952],[-72.7716,-37.5831],[-72.7761,-37.5817],[-72.7852,-37.5916],[-72.7907,-37.5902],[-72.8024,-37.596],[-72.8127,-37.5937],[-72.8393,-37.5964],[-72.8531,-37.5903],[-72.8607,-37.5934],[-72.8637,-37.5996],[-72.8687,-37.5996],[-72.8681,-37.6044],[-72.9106,-37.6068],[-72.9153,-37.613],[-72.927,-37.6196],[-72.932,-37.6148],[-72.9392,-37.6163],[-72.9469,-37.6134],[-72.981,-37.6189],[-72.9962,-37.618],[-73.007,-37.6206],[-73.004,-37.6252],[-73.0124,-37.6304],[-73.0222,-37.6297],[-73.0237,-37.6262],[-73.0288,-37.6253],[-73.0292,-37.6218],[-73.0425,-37.6175],[-73.057,-37.6262],[-73.0708,-37.6209],[-73.0708,-37.6173],[-73.0627,-37.6196],[-73.0538,-37.6079],[-73.0653,-37.5996],[-73.0615,-37.5944],[-73.0313,-37.5789],[-73.0329,-37.5723],[-73.0287,-37.571],[-73.0256,-37.5638],[-73.0136,-37.5584],[-73.017,-37.5505],[-73.0092,-37.5476],[-73.0086,-37.5316],[-73.0044,-37.5254],[-73.0078,-37.5224],[-73.0143,-37.5228],[-73.0139,-37.5071],[-73.0233,-37.4994],[-73.0131,-37.488],[-73.0078,-37.4862],[-73.0086,-37.483],[-73.003,-37.4786],[-73.0046,-37.4735],[-72.9942,-37.4764],[-72.9837,-37.4682],[-72.9813,-37.4567],[-72.9833,-37.4506],[-72.9692,-37.448],[-72.9768,-37.4401],[-72.9665,-37.4273],[-72.9677,-37.4183],[-72.963,-37.4149],[-72.9615,-37.4082],[-72.9654,-37.4056],[-72.9645,-37.4017],[-72.9573,-37.4029],[-72.9507,-37.3974],[-72.9483,-37.3922],[-72.9504,-37.3845],[-72.9432,-37.3703],[-72.9302,-37.3674],[-72.9238,-37.3535],[-72.9115,-37.352],[-72.9116,-37.356],[-72.907,-37.3567],[-72.9042,-37.3514],[-72.9001,-37.3526],[-72.8979,-37.3444],[-72.8944,-37.3439],[-72.8906,-37.3462],[-72.8913,-37.3502],[-72.8827,-37.3499],[-72.8769,-37.3565],[-72.8732,-37.3505],[-72.8663,-37.3518],[-72.8627,-37.3483],[-72.8505,-37.3503],[-72.8422,-37.3358],[-72.8322,-37.3335],[-72.8113,-37.3444],[-72.8038,-37.3359],[-72.8081,-37.3307],[-72.8042,-37.3076],[-72.7976,-37.3136],[-72.7904,-37.3108],[-72.778,-37.3173],[-72.7735,-37.31],[-72.7671,-37.3093],[-72.7524,-37.3182],[-72.7499,-37.3229],[-72.7456,-37.3156],[-72.7414,-37.3155],[-72.7428,-37.309],[-72.7314,-37.3034],[-72.7268,-37.2947],[-72.7325,-37.2899],[-72.7339,-37.2822],[-72.729,-37.2758],[-72.7206,-37.3016],[-72.7091,-37.3237],[-72.7064,-37.349],[-72.6995,-37.3571],[-72.6789,-37.3633],[-72.6714,-37.3728]]]}},{"type":"Feature","properties":{"n":"Concepci\u00f3n"},"geometry":{"type":"Polygon","coordinates":[[[-72.8637,-36.7945],[-72.8469,-36.7927],[-72.8495,-36.8023],[-72.8555,-36.8095],[-72.8548,-36.8119],[-72.8475,-36.8124],[-72.8447,-36.8381],[-72.8697,-36.8623],[-72.862,-36.8735],[-72.8557,-36.8944],[-72.8483,-36.8983],[-72.8522,-36.9028],[-72.8476,-36.9085],[-72.8471,-36.9148],[-72.8512,-36.9179],[-72.858,-36.9166],[-72.8717,-36.9218],[-72.8784,-36.9213],[-72.8862,-36.9272],[-72.8937,-36.9191],[-72.9016,-36.9164],[-72.8986,-36.91],[-72.9115,-36.905],[-72.9151,-36.8987],[-72.9276,-36.891],[-72.9392,-36.8947],[-72.9431,-36.9039],[-72.9482,-36.892],[-72.9455,-36.8867],[-72.9471,-36.8666],[-72.9545,-36.8637],[-72.9607,-36.8658],[-72.9634,-36.8724],[-72.9688,-36.8736],[-72.9746,-36.869],[-72.989,-36.876],[-72.9943,-36.8743],[-72.9965,-36.8621],[-73.0169,-36.8656],[-73.0193,-36.8609],[-73.024,-36.8597],[-73.0258,-36.854],[-73.0439,-36.851],[-73.0636,-36.8531],[-73.0706,-36.8372],[-73.0906,-36.8216],[-73.0613,-36.7893],[-73.0569,-36.7778],[-73.0424,-36.7741],[-73.0366,-36.7791],[-73.0266,-36.7764],[-73.0291,-36.7859],[-73.023,-36.7869],[-73.0172,-36.7818],[-73.0095,-36.7824],[-72.9972,-36.7747],[-72.9995,-36.782],[-72.982,-36.7729],[-72.9675,-36.7723],[-72.9638,-36.7672],[-72.9556,-36.7717],[-72.9427,-36.7642],[-72.9072,-36.798],[-72.9027,-36.7981],[-72.8944,-36.791],[-72.8637,-36.7945]]]}},{"type":"Feature","properties":{"n":"Coronel"},"geometry":{"type":"MultiPolygon","coordinates":[[[[-73.1534,-36.9048],[-73.1211,-36.9111],[-73.1116,-36.9184],[-73.0865,-36.9242],[-73.0844,-36.9271],[-73.089,-36.9358],[-73.0879,-36.9423],[-73.0763,-36.9555],[-73.0749,-36.9639],[-73.0686,-36.9667],[-73.0661,-36.9751],[-73.061,-36.963],[-73.0471,-36.9571],[-73.0484,-36.9549],[-73.0455,-36.9543],[-73.044,-36.9583],[-73.0323,-36.9531],[-73.0236,-36.9637],[-73.0164,-36.9679],[-73.0051,-36.969],[-73.001,-36.9747],[-72.9924,-36.9782],[-72.9681,-36.9701],[-72.9583,-36.9707],[-72.9547,-36.9759],[-72.955,-36.9876],[-72.9724,-36.9989],[-72.9789,-37.0166],[-72.9723,-37.0301],[-72.9773,-37.0488],[-72.9771,-37.0692],[-72.995,-37.0676],[-73.0028,-37.0718],[-73.0216,-37.0718],[-73.0255,-37.0793],[-73.0202,-37.0852],[-73.0216,-37.0906],[-73.0398,-37.1034],[-73.0428,-37.1033],[-73.0439,-37.0975],[-73.0559,-37.0918],[-73.0607,-37.0781],[-73.075,-37.0753],[-73.0689,-37.0615],[-73.0796,-37.0488],[-73.0783,-37.0516],[-73.0888,-37.0538],[-73.1072,-37.0674],[-73.1242,-37.0723],[-73.1427,-37.0729],[-73.1458,-37.0683],[-73.1415,-37.0597],[-73.1418,-37.0525],[-73.1496,-37.0294],[-73.1576,-37.0245],[-73.1705,-37.0251],[-73.1776,-37.0288],[-73.181,-37.0249],[-73.1823,-37.0106],[-73.1882,-37.0011],[-73.1873,-36.9923],[-73.173,-36.9699],[-73.1624,-36.9439],[-73.1534,-36.9048]]],[[[-73.5233,-36.9722],[-73.5275,-36.9826],[-73.5196,-36.9911],[-73.5235,-37.0024],[-73.5213,-37.0069],[-73.4757,-37.0295],[-73.475,-37.0436],[-73.4608,-37.0504],[-73.4669,-37.0514],[-73.49,-37.0427],[-73.5089,-37.043],[-73.5159,-37.0584],[-73.5199,-37.0781],[-73.531,-37.0652],[-73.5348,-37.0501],[-73.5404,-37.0458],[-73.5477,-37.0305],[-73.5561,-37.0257],[-73.5437,-37.0195],[-73.5374,-36.993],[-73.5398,-36.984],[-73.5329,-36.978],[-73.5367,-36.9739],[-73.5233,-36.9722]]]]}},{"type":"Feature","properties":{"n":"Hualqui"},"geometry":{"type":"Polygon","coordinates":[[[-72.8471,-36.9148],[-72.8398,-36.9154],[-72.8341,-36.9329],[-72.8235,-36.9381],[-72.8291,-36.9442],[-72.8273,-36.9532],[-72.8207,-36.9614],[-72.8156,-36.9576],[-72.81,-36.9631],[-72.8034,-36.9575],[-72.8052,-36.9498],[-72.8009,-36.9444],[-72.7957,-36.9453],[-72.7928,-36.9413],[-72.7843,-36.9422],[-72.7798,-36.9535],[-72.7683,-36.955],[-72.7623,-36.9597],[-72.7374,-36.9589],[-72.7421,-36.9642],[-72.7436,-36.9733],[-72.7601,-36.989],[-72.7736,-36.996],[-72.7749,-37.002],[-72.7593,-37.0004],[-72.7601,-37.0078],[-72.7493,-37.0087],[-72.7458,-37.0143],[-72.7383,-37.0178],[-72.7276,-37.0187],[-72.7231,-37.0299],[-72.7247,-37.0405],[-72.7347,-37.0458],[-72.7331,-37.0486],[-72.7363,-37.0542],[-72.7423,-37.0623],[-72.7498,-37.0658],[-72.7518,-37.0723],[-72.762,-37.0784],[-72.7683,-37.0749],[-72.7766,-37.077],[-72.7734,-37.0826],[-72.7781,-37.0981],[-72.7751,-37.1075],[-72.7798,-37.1156],[-72.7756,-37.1276],[-72.7652,-37.1356],[-72.766,-37.1416],[-72.7737,-37.1412],[-72.7755,-37.143],[-72.7723,-37.1479],[-72.7787,-37.1494],[-72.7811,-37.1558],[-72.7902,-37.1582],[-72.792,-37.1674],[-72.7997,-37.1664],[-72.8064,-37.1743],[-72.8113,-37.1729],[-72.8133,-37.1777],[-72.8183,-37.1786],[-72.8175,-37.1842],[-72.8236,-37.1875],[-72.821,-37.1898],[-72.8238,-37.2],[-72.8524,-37.2027],[-72.8655,-37.1936],[-72.8734,-37.18],[-72.9255,-37.1703],[-72.9619,-37.1436],[-72.9797,-37.1069],[-72.9813,-37.0856],[-72.9765,-37.0644],[-72.977,-37.0464],[-72.9723,-37.0301],[-72.9789,-37.0166],[-72.9724,-36.9989],[-72.955,-36.9876],[-72.9556,-36.9732],[-72.9657,-36.9697],[-72.9924,-36.9782],[-73.001,-36.9747],[-73.0051,-36.969],[-73.0195,-36.9662],[-73.0124,-36.9608],[-73.0068,-36.9629],[-73.0091,-36.9553],[-73.0001,-36.9507],[-72.9988,-36.9426],[-73.0025,-36.9388],[-72.9964,-36.9371],[-73.0019,-36.935],[-73.002,-36.9318],[-72.9965,-36.9267],[-72.995,-36.9154],[-72.9788,-36.9207],[-72.9774,-36.9357],[-72.9747,-36.9369],[-72.9618,-36.9282],[-72.9558,-36.9154],[-72.9467,-36.9142],[-72.946,-36.9051],[-72.9412,-36.9034],[-72.9423,-36.8975],[-72.9354,-36.8931],[-72.9276,-36.891],[-72.9151,-36.8987],[-72.9115,-36.905],[-72.9023,-36.9069],[-72.8986,-36.91],[-72.9016,-36.9164],[-72.8937,-36.9191],[-72.8862,-36.9272],[-72.8784,-36.9213],[-72.8717,-36.9218],[-72.858,-36.9166],[-72.8512,-36.9179],[-72.8471,-36.9148]]]}},{"type":"Feature","properties":{"n":"Lota"},"geometry":{"type":"Polygon","coordinates":[[[-73.1458,-37.0683],[-73.1393,-37.074],[-73.1145,-37.0698],[-73.0966,-37.0617],[-73.0888,-37.0538],[-73.0783,-37.0516],[-73.0796,-37.0488],[-73.0689,-37.0615],[-73.075,-37.0753],[-73.0607,-37.0781],[-73.0559,-37.0918],[-73.0428,-37.0987],[-73.0473,-37.1098],[-73.0416,-37.1194],[-73.0508,-37.1288],[-73.0466,-37.1345],[-73.0573,-37.1396],[-73.0511,-37.1434],[-73.0505,-37.1482],[-73.0674,-37.183],[-73.0641,-37.189],[-73.0667,-37.1974],[-73.0763,-37.1974],[-73.0802,-37.202],[-73.0906,-37.1923],[-73.0944,-37.1697],[-73.099,-37.163],[-73.107,-37.1621],[-73.1159,-37.1537],[-73.1393,-37.1545],[-73.1478,-37.1518],[-73.1718,-37.16],[-73.1807,-37.1584],[-73.1855,-37.1523],[-73.1814,-37.1531],[-73.1717,-37.1437],[-73.1756,-37.1352],[-73.1706,-37.1248],[-73.1626,-37.1193],[-73.1542,-37.1187],[-73.1521,-37.1149],[-73.1544,-37.1079],[-73.1631,-37.1056],[-73.1594,-37.1032],[-73.16,-37.0975],[-73.1683,-37.0934],[-73.1723,-37.0951],[-73.1742,-37.0887],[-73.1689,-37.0799],[-73.1641,-37.0794],[-73.1641,-37.0728],[-73.1511,-37.0734],[-73.1458,-37.0683]]]}},{"type":"Feature","properties":{"n":"San Pedro de la Paz"},"geometry":{"type":"Polygon","coordinates":[[[-73.1714,-36.8127],[-73.1618,-36.8106],[-73.1134,-36.8166],[-73.0906,-36.8216],[-73.0764,-36.8308],[-73.0683,-36.8405],[-73.0513,-36.8788],[-73.0431,-36.929],[-73.0323,-36.9531],[-73.044,-36.9583],[-73.0455,-36.9543],[-73.0484,-36.9549],[-73.0471,-36.9571],[-73.061,-36.963],[-73.0661,-36.9751],[-73.0686,-36.9667],[-73.0749,-36.9639],[-73.0763,-36.9555],[-73.0879,-36.9423],[-73.089,-36.9358],[-73.0844,-36.9271],[-73.0865,-36.9242],[-73.1116,-36.9184],[-73.1211,-36.9111],[-73.1534,-36.9048],[-73.1512,-36.8701],[-73.1538,-36.8312],[-73.1603,-36.8201],[-73.1714,-36.8127]]]}},{"type":"Feature","properties":{"n":"Santa Juana"},"geometry":{"type":"Polygon","coordinates":[[[-72.9771,-37.0692],[-72.9813,-37.0856],[-72.9797,-37.1069],[-72.9603,-37.1458],[-72.9255,-37.1703],[-72.8734,-37.18],[-72.8655,-37.1936],[-72.8524,-37.2027],[-72.8261,-37.1992],[-72.8082,-37.2101],[-72.788,-37.2021],[-72.7705,-37.2111],[-72.746,-37.2316],[-72.7425,-37.2508],[-72.729,-37.2758],[-72.7339,-37.2822],[-72.7325,-37.2899],[-72.7268,-37.2947],[-72.7314,-37.3034],[-72.7428,-37.309],[-72.7414,-37.3155],[-72.7456,-37.3156],[-72.7499,-37.3229],[-72.7524,-37.3182],[-72.7671,-37.3093],[-72.7735,-37.31],[-72.778,-37.3173],[-72.7904,-37.3108],[-72.7976,-37.3136],[-72.8042,-37.3076],[-72.8081,-37.3307],[-72.8038,-37.3359],[-72.8113,-37.3444],[-72.8322,-37.3335],[-72.8422,-37.3358],[-72.8505,-37.3503],[-72.8627,-37.3483],[-72.8663,-37.3518],[-72.8732,-37.3505],[-72.8769,-37.3565],[-72.8827,-37.3499],[-72.8913,-37.3502],[-72.8906,-37.3462],[-72.8944,-37.3439],[-72.8979,-37.3444],[-72.9001,-37.3526],[-72.9042,-37.3514],[-72.907,-37.3567],[-72.9116,-37.356],[-72.9115,-37.352],[-72.9238,-37.3535],[-72.9302,-37.3674],[-72.9432,-37.3703],[-72.9504,-37.3845],[-72.9483,-37.3922],[-72.9507,-37.3974],[-72.9573,-37.4029],[-72.9645,-37.4017],[-72.9654,-37.4056],[-72.9615,-37.4082],[-72.963,-37.4149],[-72.9677,-37.4183],[-72.9665,-37.4273],[-72.9768,-37.4401],[-72.9692,-37.448],[-72.9773,-37.451],[-72.986,-37.4501],[-72.9858,-37.4464],[-72.9963,-37.4429],[-73.0141,-37.4396],[-73.0188,-37.4407],[-73.0228,-37.447],[-73.0297,-37.4441],[-73.0374,-37.4476],[-73.0488,-37.4395],[-73.0536,-37.4406],[-73.0609,-37.4369],[-73.069,-37.4395],[-73.0843,-37.4356],[-73.0862,-37.428],[-73.1215,-37.4282],[-73.1258,-37.4206],[-73.1257,-37.4134],[-73.1141,-37.4026],[-73.1227,-37.3935],[-73.1155,-37.3892],[-73.1149,-37.3843],[-73.1186,-37.3805],[-73.1158,-37.367],[-73.1269,-37.3557],[-73.1333,-37.3569],[-73.1336,-37.3521],[-73.1198,-37.3478],[-73.1116,-37.3318],[-73.1143,-37.3236],[-73.1078,-37.3103],[-73.112,-37.3049],[-73.1036,-37.2996],[-73.0959,-37.2889],[-73.0878,-37.2595],[-73.0666,-37.2566],[-73.0761,-37.2524],[-73.0838,-37.2386],[-73.0966,-37.236],[-73.1072,-37.2421],[-73.1123,-37.2339],[-73.112,-37.2282],[-73.1171,-37.2259],[-73.1187,-37.2211],[-73.1169,-37.2171],[-73.1,-37.2103],[-73.0887,-37.2119],[-73.0763,-37.1974],[-73.0667,-37.1974],[-73.0641,-37.189],[-73.0674,-37.183],[-73.0505,-37.1482],[-73.0511,-37.1434],[-73.0573,-37.1396],[-73.0466,-37.1345],[-73.0508,-37.1288],[-73.0416,-37.1194],[-73.0473,-37.1098],[-73.0428,-37.1033],[-73.0297,-37.098],[-73.0216,-37.0906],[-73.0202,-37.0852],[-73.0255,-37.0793],[-73.0228,-37.0729],[-73.0028,-37.0718],[-72.995,-37.0676],[-72.9771,-37.0692]]]}},{"type":"Feature","properties":{"n":"Arauco"},"geometry":{"type":"Polygon","coordinates":[[[-73.1855,-37.1523],[-73.1807,-37.1584],[-73.1718,-37.16],[-73.16,-37.1543],[-73.1532,-37.1545],[-73.1478,-37.1518],[-73.1393,-37.1545],[-73.1326,-37.1544],[-73.1271,-37.1528],[-73.1188,-37.1541],[-73.1159,-37.1537],[-73.107,-37.1621],[-73.1051,-37.1628],[-73.1003,-37.162],[-73.099,-37.163],[-73.0973,-37.1681],[-73.0944,-37.1697],[-73.0938,-37.1795],[-73.0923,-37.1825],[-73.0931,-37.1865],[-73.0916,-37.1886],[-73.0906,-37.1923],[-73.0872,-37.1937],[-73.0825,-37.1974],[-73.0802,-37.202],[-73.0856,-37.2093],[-73.0877,-37.2098],[-73.0887,-37.2119],[-73.0908,-37.2121],[-73.0957,-37.2094],[-73.1,-37.2103],[-73.1039,-37.2138],[-73.1169,-37.2171],[-73.1173,-37.22],[-73.1187,-37.2211],[-73.1186,-37.2242],[-73.1171,-37.2259],[-73.1136,-37.2268],[-73.112,-37.2282],[-73.1132,-37.2291],[-73.1123,-37.2339],[-73.1072,-37.2421],[-73.1044,-37.2393],[-73.1,-37.2397],[-73.0966,-37.236],[-73.087,-37.2392],[-73.0838,-37.2386],[-73.0816,-37.2439],[-73.0798,-37.2454],[-73.08,-37.2472],[-73.0761,-37.2524],[-73.0702,-37.256],[-73.0674,-37.2555],[-73.0666,-37.2566],[-73.0703,-37.2581],[-73.0849,-37.2581],[-73.0878,-37.2595],[-73.0917,-37.267],[-73.0927,-37.2821],[-73.0949,-37.2853],[-73.0959,-37.2889],[-73.1036,-37.2996],[-73.112,-37.3049],[-73.1123,-37.3068],[-73.1078,-37.3103],[-73.1084,-37.3116],[-73.1108,-37.3124],[-73.1105,-37.3167],[-73.1143,-37.3236],[-73.1145,-37.3267],[-73.1112,-37.3285],[-73.1116,-37.3318],[-73.1144,-37.3369],[-73.1198,-37.3438],[-73.1198,-37.3478],[-73.1218,-37.3494],[-73.1288,-37.3493],[-73.1336,-37.3521],[-73.134,-37.3549],[-73.1333,-37.3569],[-73.1365,-37.3564],[-73.139,-37.3569],[-73.1407,-37.3592],[-73.1456,-37.3595],[-73.1478,-37.3559],[-73.1572,-37.3537],[-73.1627,-37.3543],[-73.1698,-37.3532],[-73.1855,-37.3552],[-73.1907,-37.354],[-73.1954,-37.3573],[-73.1992,-37.3574],[-73.2024,-37.355],[-73.2076,-37.3541],[-73.212,-37.3555],[-73.2217,-37.3551],[-73.2234,-37.357],[-73.2316,-37.3554],[-73.2322,-37.3529],[-73.2345,-37.3521],[-73.2358,-37.3531],[-73.2391,-37.353],[-73.2449,-37.3497],[-73.2492,-37.3492],[-73.2516,-37.3459],[-73.2501,-37.3448],[-73.2504,-37.3386],[-73.2527,-37.3371],[-73.2598,-37.3347],[-73.2611,-37.3367],[-73.263,-37.3371],[-73.2644,-37.3358],[-73.27,-37.3386],[-73.2709,-37.3402],[-73.2728,-37.3402],[-73.2742,-37.3394],[-73.2748,-37.3361],[-73.279,-37.3296],[-73.2854,-37.3341],[-73.2867,-37.3376],[-73.2886,-37.3396],[-73.2867,-37.3411],[-73.2872,-37.3435],[-73.2886,-37.3449],[-73.2873,-37.3458],[-73.2875,-37.3469],[-73.2914,-37.3466],[-73.2932,-37.344],[-73.2955,-37.3451],[-73.2967,-37.3467],[-73.2967,-37.3499],[-73.2992,-37.3525],[-73.2994,-37.3546],[-73.3065,-37.3597],[-73.3119,-37.3586],[-73.3134,-37.355],[-73.3156,-37.3531],[-73.3206,-37.3514],[-73.3226,-37.3497],[-73.3219,-37.3477],[-73.3224,-37.3464],[-73.3276,-37.3487],[-73.3294,-37.3455],[-73.3338,-37.3453],[-73.3396,-37.3542],[-73.3419,-37.3535],[-73.3454,-37.3504],[-73.3802,-37.3464],[-73.3815,-37.3486],[-73.3845,-37.3507],[-73.3876,-37.3505],[-73.3874,-37.3536],[-73.3909,-37.3556],[-73.3941,-37.3483],[-73.3966,-37.3354],[-73.3939,-37.3299],[-73.3987,-37.3288],[-73.4001,-37.3321],[-73.4066,-37.3387],[-73.4141,-37.3487],[-73.4151,-37.3528],[-73.4176,-37.3542],[-73.4198,-37.354],[-73.4212,-37.3601],[-73.4266,-37.3676],[-73.43,-37.3681],[-73.4389,-37.3623],[-73.4413,-37.3627],[-73.4413,-37.3648],[-73.4489,-37.3785],[-73.4547,-37.3804],[-73.4558,-37.3817],[-73.459,-37.3814],[-73.4671,-37.3851],[-73.4792,-37.3862],[-73.4866,-37.3841],[-73.4885,-37.3899],[-73.4909,-37.3918],[-73.4901,-37.396],[-73.4939,-37.3997],[-73.4958,-37.3992],[-73.497,-37.4007],[-73.4957,-37.403],[-73.4977,-37.4052],[-73.496,-37.4053],[-73.4963,-37.4071],[-73.4974,-37.408],[-73.4986,-37.4132],[-73.5006,-37.4164],[-73.5005,-37.4199],[-73.5024,-37.4223],[-73.5073,-37.4215],[-73.5086,-37.4232],[-73.5159,-37.4235],[-73.5173,-37.4264],[-73.5215,-37.4302],[-73.5229,-37.434],[-73.5219,-37.4368],[-73.5234,-37.439],[-73.5268,-37.4403],[-73.527,-37.4414],[-73.5314,-37.4423],[-73.5362,-37.4447],[-73.5372,-37.4473],[-73.5387,-37.4473],[-73.5408,-37.4503],[-73.5442,-37.4479],[-73.55,-37.4487],[-73.5533,-37.4479],[-73.5587,-37.451],[-73.5608,-37.4496],[-73.5623,-37.4501],[-73.5653,-37.4478],[-73.5675,-37.4487],[-73.5706,-37.4482],[-73.5706,-37.446],[-73.5733,-37.4459],[-73.5731,-37.447],[-73.5755,-37.4491],[-73.5789,-37.448],[-73.5791,-37.4503],[-73.5815,-37.4489],[-73.5819,-37.4474],[-73.5851,-37.4466],[-73.5878,-37.4476],[-73.5893,-37.4465],[-73.5895,-37.4433],[-73.5888,-37.4426],[-73.5904,-37.4412],[-73.5938,-37.4395],[-73.5973,-37.4396],[-73.6022,-37.4317],[-73.6067,-37.4215],[-73.6081,-37.4196],[-73.6113,-37.418],[-73.6119,-37.4151],[-73.6108,-37.4133],[-73.6102,-37.4086],[-73.6114,-37.4048],[-73.6208,-37.393],[-73.6239,-37.3864],[-73.6311,-37.3806],[-73.6318,-37.3775],[-73.6339,-37.3767],[-73.6348,-37.3751],[-73.6375,-37.3741],[-73.6429,-37.3746],[-73.6455,-37.3728],[-73.6445,-37.3712],[-73.6491,-37.3684],[-73.6512,-37.369],[-73.6538,-37.367],[-73.6622,-37.3661],[-73.6634,-37.3651],[-73.6638,-37.3616],[-73.6695,-37.3581],[-73.6725,-37.3586],[-73.6768,-37.3614],[-73.681,-37.3655],[-73.6842,-37.3668],[-73.6842,-37.3654],[-73.68,-37.3614],[-73.6788,-37.3574],[-73.6767,-37.3562],[-73.6777,-37.3541],[-73.6746,-37.3487],[-73.6754,-37.3476],[-73.6716,-37.3468],[-73.6698,-37.3444],[-73.6697,-37.3408],[-73.6708,-37.3404],[-73.6709,-37.3387],[-73.6767,-37.3348],[-73.6793,-37.3346],[-73.6826,-37.3364],[-73.6839,-37.3353],[-73.681,-37.3332],[-73.6809,-37.332],[-73.6774,-37.3301],[-73.6779,-37.3284],[-73.6754,-37.3269],[-73.675,-37.3245],[-73.6727,-37.3234],[-73.672,-37.3208],[-73.6674,-37.3145],[-73.6648,-37.3136],[-73.6663,-37.3127],[-73.6637,-37.3066],[-73.662,-37.3061],[-73.662,-37.3027],[-73.66,-37.3032],[-73.6557,-37.2995],[-73.6562,-37.2946],[-73.6591,-37.2916],[-73.6664,-37.2894],[-73.6725,-37.2934],[-73.6699,-37.2871],[-73.6689,-37.2873],[-73.6677,-37.2855],[-73.6684,-37.2842],[-73.6668,-37.2827],[-73.663,-37.2816],[-73.6626,-37.2801],[-73.6575,-37.2774],[-73.6569,-37.2756],[-73.6572,-37.2715],[-73.6602,-37.2657],[-73.6634,-37.2642],[-73.6622,-37.2592],[-73.6586,-37.2566],[-73.6593,-37.2548],[-73.6625,-37.2533],[-73.66,-37.248],[-73.6577,-37.2479],[-73.6543,-37.2434],[-73.6549,-37.2401],[-73.6564,-37.2394],[-73.6584,-37.2402],[-73.6592,-37.2391],[-73.6559,-37.235],[-73.6559,-37.2307],[-73.657,-37.23],[-73.6529,-37.228],[-73.6548,-37.2274],[-73.6516,-37.2238],[-73.6514,-37.2209],[-73.6496,-37.2202],[-73.6498,-37.2173],[-73.6467,-37.2154],[-73.6443,-37.212],[-73.6424,-37.2114],[-73.642,-37.2089],[-73.6437,-37.2076],[-73.6435,-37.2063],[-73.641,-37.2027],[-73.6458,-37.2023],[-73.6478,-37.2037],[-73.6496,-37.2028],[-73.6455,-37.2012],[-73.6447,-37.1975],[-73.6398,-37.1929],[-73.6361,-37.1932],[-73.6339,-37.1907],[-73.6288,-37.19],[-73.6209,-37.1824],[-73.6207,-37.1776],[-73.6185,-37.1752],[-73.6135,-37.1746],[-73.6079,-37.1634],[-73.6089,-37.1623],[-73.6049,-37.1614],[-73.6036,-37.1602],[-73.6052,-37.1596],[-73.6037,-37.1583],[-73.6019,-37.1585],[-73.6011,-37.1599],[-73.5963,-37.1589],[-73.5898,-37.1525],[-73.5881,-37.1461],[-73.586,-37.1476],[-73.5733,-37.1508],[-73.5729,-37.1525],[-73.5746,-37.1568],[-73.5771,-37.1595],[-73.5722,-37.1629],[-73.573,-37.1637],[-73.5716,-37.1655],[-73.567,-37.1671],[-73.5651,-37.1691],[-73.5627,-37.169],[-73.5606,-37.1675],[-73.5593,-37.1688],[-73.5633,-37.1709],[-73.5623,-37.1742],[-73.5632,-37.1771],[-73.5627,-37.1812],[-73.567,-37.1915],[-73.5604,-37.1956],[-73.5455,-37.1993],[-73.5448,-37.2027],[-73.5427,-37.2048],[-73.5371,-37.2058],[-73.5328,-37.2081],[-73.5265,-37.2087],[-73.5114,-37.2078],[-73.4889,-37.2033],[-73.4886,-37.2061],[-73.486,-37.2074],[-73.4677,-37.207],[-73.4604,-37.2062],[-73.4571,-37.2046],[-73.4566,-37.2061],[-73.4532,-37.2073],[-73.4525,-37.2088],[-73.4529,-37.2118],[-73.446,-37.2186],[-73.44,-37.2208],[-73.4375,-37.2231],[-73.4355,-37.2261],[-73.4376,-37.2269],[-73.4388,-37.2291],[-73.4382,-37.2316],[-73.4346,-37.2361],[-73.4297,-37.2392],[-73.41,-37.2425],[-73.3871,-37.2441],[-73.3557,-37.2434],[-73.3406,-37.2412],[-73.2905,-37.2314],[-73.2686,-37.2239],[-73.2506,-37.2137],[-73.2349,-37.2028],[-73.1971,-37.1739],[-73.1905,-37.168],[-73.1886,-37.1639],[-73.1906,-37.1629],[-73.191,-37.1616],[-73.1887,-37.159],[-73.1882,-37.1562],[-73.1867,-37.1552],[-73.1855,-37.1523]]]}}]};const P=[{"c":"A-02","n":"Caleta Llico","t":"Atractivo","k":"Natural","z":"Llico y La Cal","p":"a","lat":-37.1981,"lon":-73.5649,"d":"Tranquila, inserta junto a otras localidades costeras de la comuna como Tubul y Punta Lavapié, en el Golfo de Arauco. Se puede disfrutar de la hermosa vista que ofrece la angosta y semicircular bahía, con una longitud de 2 kilómetros de arenas blancas junto a sus amplios valles. Las aguas de su playa, aunque un poco frías, resultan muy agradables durante el verano, para refrescarse, o simplemente para tomar el sol. En la caleta existen algunos restaurantes que ofrecen platos, principalmente de pescados y mariscos entre los que podemos resaltar se encuentran, erizos, machuelos, diquives, machas, almejas, ostras, estas últimas cultivadas en áreas de manejo asignadas a la agrupación de pescadores artesanales. Existen, a su vez, algunas cabañas para arrendar en cualquier época del año.","i":"La caleta de Llico cuenta con infraestructura portuaria para la pesca artesanal, muelle y zona de atraque para embarcaciones menores, explanadas de trabajo, infraestructura para el desembarque y manejo de productos del mar.","s":"Alojamiento, restaurantes","q":0,"f":"img/A-01.jpg","fc":"Llico desde el este (camino a Punta Lavapié). Fotografía: Ivotoledo45, Wikimedia Commons (CC BY-SA 4.0)."},{"c":"A-04","n":"Caleta Rumena","t":"Atractivo","k":"Natural","z":"Punta Lavapié y Rumena","p":"a","lat":-37.1751,"lon":-73.6027,"d":"Rumena, pequeña caleta situada al dar la vuelta por la \"Punta\". Es un sitio donde el mar nuevamente ofrece una de sus mejores vistas, desde el litoral de la provincia de Arauco. 50 km al poniente de Arauco.\nLa localidad es habitada por 200 personas aproximadamente, quienes se sustentan a través de las actividades productivas tales como: la pesca, recolección de mariscos, la agricultura, ganadería y otros. Rumena impacta con su belleza y sus inmensos acantilados que pueden visitar con precaución, donde las fotografías son un souvenir que no pueden dejar de llevar.\nUbicación: hermosa y pequeña caleta situada a 50 km al poniente de Arauco. Es un sitio donde el mar nuevamente ofrece una de sus mejores vistas, desde el litoral de la provincia de Arauco.","i":"No existe infraestructura","s":"No posee","q":0},{"c":"A-06","n":"Caleta Yani – Morros de Yani","t":"Atractivo","k":"Natural","z":"Quidico, Yani y Lile","p":"a","lat":-37.3507,"lon":-73.6463,"d":"Yani, compuesta de un pequeño grupo de pescadores artesanales de origen mapuche, de no más de 15 casas, al poseer caleta de pescadores, estos obtienen áreas de manejo donde se cultivan exquisitos mariscos en los que destacamos los locos, erizos y chupes. Una de sus principales características son los Islotes Hucha Huapi y Pichihuape los cuales poseen una forma, la que daría lugar al significado, “Ballena”. Sin duda un paraíso que pocos han tenido el placer de conocer... Es un lugar realmente hermoso con arenas blancas y con una tranquilidad envidiable. Ideal para la práctica de la pesca con mosca. Recomendable visitar y disfrutar de las hermosas playas del lugar.","i":"Los Morros de Yani cuentan con infraestructura básica de acceso mediante caminos y senderos, además de miradores naturales y áreas destinadas al senderismo, la observación del paisaje y el turismo de naturaleza; su equipamiento es limitado para favorecer la conservación del entorno.","s":null,"q":0},{"c":"A-11","n":"Centro Cultural Arauco","t":"Atractivo","k":"Cultural","z":"Arauco y alrededores","p":"e","lat":-37.246,"lon":-73.3209,"d":"Empresas Arauco financió la construcción de un Centro Cultural en la ciudad, de acuerdo a las franquicias y procedimientos establecidos en la Ley de Donaciones Culturales. La nueva edificación cuenta con 1.100 mts2 construido en madera y vidrio, sumando un teatro para 300 personas, biblioteca, espacios de lectura, computación, talleres multiuso, etc. Se vislumbra concluir el proyecto edificado en los primeros meses del año 2015.","i":"El Centro Cultural de Arauco cuenta con una infraestructura moderna que incluye auditorio, sala de exposiciones, biblioteca, salas multiuso para talleres y reuniones, oficinas administrativas, servicios higiénicos, accesibilidad universal y espacios destinados al desarrollo de actividades artísticas, culturales y comunitarias.","s":"No posee","q":0},{"c":"A-14","n":"Costanera Laraquete","t":"Atractivo","k":"Natural","z":"Laraquete","p":"e","lat":-37.1694,"lon":-73.1912,"d":"Es la primera inversión pública de costanera de la Comuna de Arauco con infraestructura y aspectos modernos e inclusivos. En lo general la costanera de Laraquete será intervenida en aproximadamente 850 metros de su longitud, incorporando; Paseo para tránsito peatonal en diferentes tipos de pavimentos duros con diversos diseños. Se incorpora mobiliario como bancas, sombreadores, mesas de ajedrez, basureros entre otros, que complementan el desarrollo del paseo. Existen zonas deportivas de calidad y buen diseño como Multicancha de hormigón pigmentado, una Skatepark de hormigón armado para el desarrollo de disciplinas sobre ruedas como Skate, bicicletas, patines entre otros. Además se dejan zonas donde se ubicarán canchas de voleibol playa, entre otros.","i":"Servicios básicos como baños públicos, áreas verdes, juegos, acceso para personas con discapacidad, etc.","s":"Existe variedad de restaurantes, pub's y alojamientos cerca.","q":0,"f":"img/A-05.jpg","fc":"Costanera de Laraquete, 2017. Fotografía: Rodolfo Contreras, Wikimedia Commons (CC BY-SA 4.0)."},{"c":"A-16","n":"Dunas de Quidico","t":"Atractivo","k":"Natural","z":"Quidico, Yani y Lile","p":"a","lat":-37.3543,"lon":-73.6008,"d":"Quidico del mapudungun: “agua solitaria”, caleta de pescadores artesanales, donde sus aguas son ideales para la práctica apropiada de la pesca deportiva y del windsurf, deportes que necesiten de fuertes vientos. Lugar que posee dunas con una belleza excepcional que contrasta con el mar y amplios valles con una extensión de más de 300 ha, en las que se pueden realizar deportes tales como sunboard, rally, entre otros, todo con el debido permiso de los propietarios. Ideal para descansar y dejarse llevar por los perfectos parajes y sus contrastes.","i":"Las dunas de Quidico cuentan con infraestructura básica de acceso mediante caminos y senderos, además de espacios naturales destinados a actividades recreativas, deportivas y turísticas; su equipamiento es limitado para preservar el entorno y el valor ambiental del paisaje.","s":"Ruka Kalfuko","q":0},{"c":"A-20","n":"Laraquete","t":"Atractivo","k":"Cultural","z":"Laraquete","p":"e","lat":-37.1674,"lon":-73.1853,"d":"Laraquete es un pequeño poblado turístico, considerado la puerta de entrada a la provincia de Arauco. Este pintoresco caserío, dividido por la carretera, es reconocido por su tradicional hospitalidad y por las famosas “palomitas Blancas”, mujeres del sector que ofrecen tortillas de rescoldo con mariscos. A pesar de su tamaño, en Laraquete se encuentran reconocidos restaurantes de comida típica, especializados en productos del mar, así como acogedores establecimientos hoteleros de estilo rural. Todo esto convierte a Laraquete en un lugar ideal para descansar y disfrutar de su extensa playa, el hermoso río que lo atraviesa y la tranquilidad que caracteriza","i":"Laraquete dispone de infraestructura vial a través de la Ruta 160, servicios básicos como agua potable, alcantarillado y telecomunicaciones, además de equipamiento urbano que incluye establecimientos educacionales, un centro de salud, comercio local, infraestructura turística en su costanera y playa, y espacios comunitarios y deportivos para la población.","s":"Restaurantes, alojamientos, hoteles, pub's, etc.","q":0,"f":"img/A-07.jpg","fc":"Palafitos de Laraquete. Fotografía: Alejandro30Pardo, Wikimedia Commons (CC BY-SA 4.0)."},{"c":"A-23","n":"Muelle Industrial Tubul","t":"Atractivo","k":"Natural","z":"Tubul y Raqui","p":"e","lat":-37.2268,"lon":-73.4356,"d":"Muelle de Tubul, estructura que representa una inversión de más de $6.000 millones y que beneficiará a 1.155 pescadores artesanales. El nuevo muelle cumple con las normas sanitarias validadas por Sernapesca, elevándose a categoría internacional, luego de que el antiguo muelle fuera destruido por el tsunami del 27 de febrero de 2010.\nLas obras contemplan un muelle para la descarga de la pesca artesanal, una explanada de respaldo donde se efectuarán las operaciones de control, pesaje y transferencia, una rampa de acceso a dicha explanada desde la playa para embarcaciones y vehículos, oficinas, baños; constituyendo en su conjunto una moderna caleta pesquera artesanal.","i":"Cuenta con baños, estacionamientos, embarcaciones, oficinas, etc.","s":"No posee","q":0},{"c":"A-24","n":"Museo","t":"Atractivo","k":"Cultural","z":"Arauco y alrededores","p":"r","lat":-37.2452,"lon":-73.3195,"d":"Espacio cultural dedicado a preservar y difundir la historia de la comuna. Enfocado principalmente en rescatar el patrimonio histórico del territorio especialmente lo relacionado con el pueblo Mapuche en el periodo colonial.\nEn ello encontramos colecciones arqueológicas, fotografías antiguas y objetos relacionados con la comuna en los tiempos precolombinos.\nEste museo tiene una importancia pedagógica, siendo visitado por estudiantes, científicos y turistas interesados en la historia local.","i":"El Museo de Arauco cuenta con salas de exposición permanente y temporal, espacios para actividades educativas y culturales, oficinas administrativas, servicios higiénicos, áreas de recepción y circulación para visitantes, además de infraestructura destinada a la conservación y difusión del patrimonio histórico y cultural de la comuna.","s":"No posee","q":0},{"c":"A-25","n":"Palomitas Blancas de Laraquete","t":"Atractivo","k":"Cultural","z":"Laraquete","p":"r","lat":-37.168,"lon":-73.1868,"d":"Colectivo femenino dedicado a la elaboración y venta de tortillas de rescoldo, patrimonio alimentario extendido a nivel nacional, cuya particularidad desde el punto de vista culinario es la incorporación de productos del mar a la tradicional tortilla. Los primeros antecedentes escritos que señalan la presencia de “venteras” en la puerta de entrada a la comuna de Arauco, datan de 1906. Época en que la estación de ferrocarriles era el lugar propicio para ofrecer tortillas a los pasajeros del ramal “Concepción a los ríos de Curanilahue”. En 2016, la agrupación de las Palomitas Blancas recibió de parte del Consejo Nacional de la Cultura y las Artes la declaración de Tesoros Humanos Vivos. Un reconocimiento a una costumbre cuyos orígenes se remontan hacia finales del siglo XIX y comienzos del XX, reconocimiento por la mantención y vigencia de un patrimonio alimentario, las tortillas de rescoldo, que incorporan productos del mar, aportando un sello local de inconfundible identidad; por la ejecución de una práctica culinaria donde se involucran las memorias familiares, regionales y nacionales; y por la persistencia de un oficio que, a través de la organización femenina y su capacidad de autogestión, se ha adaptado a los cambios en sus plazas de comercialización, el ramal ferroviario y la carretera.","i":"No existe infraestructura","s":"Servicio de alimentación","q":0},{"c":"A-28","n":"Playa de Arauco","t":"Atractivo","k":"Natural","z":"Arauco y alrededores","p":"e","lat":-37.2361,"lon":-73.3163,"d":"Se caracteriza por sus arenas finas y la tranquilidad de sus aguas; ideal para descansar y disfrutar en familia. Se encuentra muy cercana al centro de la ciudad por lo que se puede llegar caminando o en vehículo, en menos de 15 minutos. Al llegar se observa su extensión, con al menos 3 a 4 kilómetros de largo, rodeada en algunos sectores por bosques de pino los que entregan una singularidad especial.","i":"Posee baños públicos, restaurantes cerca, salvavidas en temporada estival, etc.","s":"Restaurantes y tour operador Conexiones experiencias","q":0},{"c":"A-29","n":"Playa de Laraquete","t":"Atractivo","k":"Natural","z":"Laraquete","p":"e","lat":-37.1701,"lon":-73.1937,"d":"La playa de Laraquete, ubicada en la Región del Biobío, ofrece un entorno tranquilo de arenas claras y mar calmo, ideal para el descanso, caminatas y pesca recreativa. Frente a ella se extiende una moderna costanera de más de 800 metros, con paseo peatonal, ciclovía, juegos, áreas verdes y miradores que realzan el paisaje costero. Este espacio combina naturaleza y urbanismo, convirtiéndose en uno de los principales atractivos turísticos del Golfo de Arauco, perfecto para disfrutar del mar en un ambiente seguro y familiar.","i":"La playa de Laraquete cuenta con una amplia franja de arena, costanera equipada con áreas verdes, juegos infantiles, máquinas de ejercicio, ciclovías, multicanchas, skatepark, iluminación, mobiliario urbano, baños públicos, caleta de pescadores, restaurantes, zonas de descanso y espacios para actividades recreativas y turísticas.","s":"Restaurantes, alojamientos, hoteles, pub's, etc.","q":0,"f":"img/A-12.jpg","fc":"Playa de Laraquete al atardecer. Fotografía: AndreaHenriquezConcha, Wikimedia Commons (CC BY-SA 3.0)."},{"c":"A-32","n":"Playa Trana","t":"Atractivo","k":"Natural","z":"Punta Lavapié y Rumena","p":"a","lat":-37.1622,"lon":-73.5755,"d":"Pequeño paraíso costero, encanta por su entorno natural el cual ofrece tranquilidad y belleza. Famosa por sus arenas blancas y finas, aguas claras y turquesas.\nAlberga una gran cantidad de especies nativas entre ellas El Churrete Costero (Cinclodes nigrofumosus) y el Chagual (Puya chilensis) especies endémicas de Chile.","i":"No posee infraestructura","s":"No posee","q":0},{"c":"A-33","n":"Plaza de Armas","t":"Atractivo","k":"Cultural","z":"Arauco y alrededores","p":"a","lat":-37.2462,"lon":-73.318,"d":"Ubicada en el corazón de la ciudad de Arauco, en la región del Biobío, la Plaza de Armas es un espacio público lleno de historia y significado. Con una estructura rectangular rodeada de árboles frondosos y bancos, esta plaza es un lugar de encuentro para los habitantes locales y un punto de interés para los turistas que visitan la ciudad.","i":"La plaza de Armas de Arauco, cuenta con servicios higiénicos, oficina de información turística, asientos, esculturas y juegos para niños. Los días miércoles Feria Mapuche, Jueves Feria Saludos y viernes Feria Campesina y Agrupación de Artesanos.","s":"La plaza de Armas es un lugar visitado por todos quienes nos visitan, parada obligatoria tanto para vecinos y turistas. Posee infraestructura de planta adecuada.","q":0},{"c":"A-38","n":"Santuario de la Naturaleza Desembocadura Río Carampangue - Humedal Arauco","t":"Atractivo","k":"Natural","z":"Arauco y alrededores","p":"e","lat":-37.2374,"lon":-73.3096,"d":"Humedal Arauco, ecosistema costero tipo marisma con un gran valor de biodiversidad. Se caracteriza por ser albergue de aves residentes, migratorias y endémicas. Entre ella encontramos al Siete Colores (Tachuris rubrigastra) ave residente y Rayador (Rynchops niger) ave migratoria desde Norte América.\nEstuario con alto valor turístico en fotografía, observación de aves y científico. Cuenta con dos miradores inclusivos, información del lugar y senderos que lo rodean.","i":"Posee dos miradores, uno con mayor accesibilidad y el otro de una distancia más larga donde se puede observar de mayor manera la desembocadura. En ambos se puede ingresar solamente a pie.","s":"No posee","q":0,"f":"img/A-15.jpg","fc":"La Barra, sector de la desembocadura del río Carampangue. Fotografía: certek, Wikimedia Commons (CC BY-SA 3.0)."},{"c":"A-01","n":"Caleta de Pescadores de Arauco","t":"Atractivo","k":"Natural","z":"Arauco y alrededores","p":"e","lat":-37.2413,"lon":-73.3143,"d":"La Caleta de Pescadores de Arauco se encuentra ubicada en la ciudad de Arauco, caracterizada por una larga franja de playas que contrasta con las zonas rurales del interior y un humedal asociado a la hoya del río Carampangue. Es reconocida como uno de los barrios antiguos de la ciudad, y junto a su entorno es conocido como “Barrio Pescadores”. Por estar en un sector urbano los pescadores tienen acceso a todos los servicios y cuenta con mejor conectividad que otras caletas de la comuna.","i":null,"s":"No posee","q":0},{"c":"A-03","n":"Caleta Punta Lavapié","t":"Atractivo","k":"Natural","z":"Punta Lavapié y Rumena","p":"e","lat":-37.1497,"lon":-73.5808,"d":"Caleta Punta Lavapié es una pintoresca localidad costera ubicada en el extremo sur del Golfo de Arauco, a aproximadamente 40 km de la ciudad de Arauco, en la Región del Biobío, Chile. Este destino combina belleza natural, tradición pesquera y una creciente oferta turística, convirtiéndose en un lugar ideal para quienes buscan una experiencia auténtica en la costa chilena. Desde la caleta, se puede apreciar una vista panorámica de todo el Golfo de Arauco, con sus características formaciones rocosas y acantilados que enmarcan un paisaje costero de gran valor escénico.","i":"Carece de señalética, baños públicos, miradores.","s":null,"q":0},{"c":"A-05","n":"Caleta Tubul","t":"Atractivo","k":"Natural","z":"Tubul y Raqui","p":"e","lat":-37.2305,"lon":-73.4449,"d":"Caleta Tubul es una pintoresca localidad costera ubicada a aproximadamente 18 km al suroeste de la ciudad de Arauco, en la Región del Biobío, Chile. Su nombre, que significa \"viento fuerte\" en mapudungun, refleja las condiciones climáticas de la zona. Esta caleta ha sido históricamente un centro de actividad pesquera artesanal y actualmente se está posicionando como un destino emergente en el turismo cultural y ecológico de la región.","i":"Posee baños en la caleta","s":"Restaurantes","q":0},{"c":"A-09","n":"Cementerio La Cal","t":"Atractivo","k":"Cultural","z":"Llico y La Cal","p":"a","lat":-37.2092,"lon":-73.5198,"d":"Cementerio rural ubicado en lugar privilegiado del paisaje y con acceso a la carretera. Predominan las tumbas de enrejado de madera que le otorga unidad al total y que corresponde a tipologías hoy desechadas.","i":"No existe infraestructura","s":"No posee","q":0},{"c":"A-10","n":"Cementerio Los Huapes","t":"Atractivo","k":"Cultural","z":"Quidico, Yani y Lile","p":"e","lat":-37.3197,"lon":-73.568,"d":"El Cementerio Mapuche de Los Huape, también conocido como El tun de Los Huape, es un sitio ancestral ubicado en la localidad de Los Huape, en la comuna de Arauco, Región del Biobío, Chile. Este cementerio es un ejemplo representativo de la cosmovisión y prácticas funerarias del pueblo mapuche, y ha sido reconocido como Monumento Histórico Nacional desde el año 2011.","i":"No existe infraestructura","s":"No posee","q":0,"f":"img/R-05.jpg","fc":"Cementerio de Los Huape. Fotografía: B.diaz.c, Wikimedia Commons (CC BY-SA 3.0)."},{"c":"A-12","n":"Cerro Colo Colo","t":"Atractivo","k":"Cultural","z":"Arauco y alrededores","p":"e","lat":-37.2489,"lon":-73.3274,"d":"El Cerro Colo Colo, ubicado en la ciudad de Arauco, es parte de la cordillera de la Costa. Destaca por su abundante vegetación que lo convierte en un importante espacio natural de la Provincia de Arauco, con una extensión de 47,56 hectáreas. Es esencial dentro de la cosmovisión Mapuche y en él se registran restos arqueológicos y se utiliza como centro ceremonial y religioso.\nEn sus faldeos Pedro de Valdivia fundó en 1552 el fuerte \"San Felipe de Arauco\" convirtiéndose en un espacio de disputa entre ambas culturas. Este cerro posee alto valor simbólico, pues representa el sincretismo cultural de la zona. Aquí la comunidad Mapuche realiza actividades relacionadas con sus prácticas rituales, para ello cuenta con un Rehue en torno al cual se celebran las principales ceremonias, destacando la del We Tripantu del solsticio de invierno. Además se ubica","i":"El cerro no cuenta con infraestructura turística implementada como senderos demarcados, barandas, miradores construidos o señalética informativa. Nos encontramos en proceso.","s":"El cerro es utilizado por la comunidad, normalmente se hacen actividades de clubs de bicicletas, grupos de scout, colegios, entre otros.","q":0,"f":"img/R-06.jpg","fc":"Cerro Colo Colo. Fotografía: B.diaz.c, Wikimedia Commons (CC BY-SA 3.0)."},{"c":"A-15","n":"Descanso Punta Lavapié","t":"Atractivo","k":"Cultural","z":"Punta Lavapié y Rumena","p":"r","lat":-37.153,"lon":-73.577,"d":"Descripción Arquitectónica: Cementerio que aúna las condiciones de paisaje natural y paisaje construido por el hombre, en una frágil simbiosis difícil de mantener en el tiempo. Constituye, hoy día una tipología excepcional","i":"No existe infraestructura","s":"No posee","q":0},{"c":"A-17","n":"Faro Punta Lavapié","t":"Atractivo","k":"Natural","z":"Punta Lavapié y Rumena","p":"a","lat":-37.147,"lon":-73.5848,"d":"El Faro Punta Lavapié es una estructura emblemática ubicada en la caleta del mismo nombre, en la comuna de Arauco, Región del Biobío, Chile. Este faro ha sido un punto de referencia esencial para la navegación en el Golfo de Arauco, especialmente para la pesca artesanal y la seguridad marítima de la zona. Posee una vista total de golfo, lo que lo hace un lugar atractivo para visitantes y turistas.","i":"Carece de señalética, senderos o pasamanos.","s":"Lugar visitado por turistas y visitantes.","q":0},{"c":"A-21","n":"Mirador Centinela","t":"Atractivo","k":"Natural","z":"Tubul y Raqui","p":"e","lat":-37.2879,"lon":-73.4575,"d":"Mirador natural, ofrece vistas al Santuario de la Naturaleza Humedal Tubul - Raqui y parte de la costa de nuestro territorio.\nConocido como zona de descanso en la ruta, con un valor de fotografía y relajación.","i":"No existe infraestructura","s":"No posee","q":0},{"c":"A-22","n":"Monolito elección del toqui Caupolicán","t":"Atractivo","k":"Cultural","z":"Arauco y alrededores","p":"r","lat":-37.244,"lon":-73.315,"d":"Obra conmemorativa instalada en el año 1991, compuesta de piedra tosca con inscripción en bajorrelieve, que destaca la elección del toqui Caupolicán en la guerra de Arauco, en el lugar donde probó su fuerza física.","i":"No existe infraestructura","s":"No posee","q":0},{"c":"A-26","n":"Piedra Cruz","t":"Atractivo","k":"Natural","z":"Laraquete","p":"e","lat":-37.1669,"lon":-73.1774,"d":"Piedra de Característica única como su nombre lo dice, generar la figura de una cruz. Esto se debe a que presentan en su interior unas inclusiones carbonosas de distribución simétrica. Se trata de cuatro cristales prismáticos paralelos que, cortados en sección, forman una cruz característica. En nuestro país solamente la encontramos en la octava región junto al río La Cruz, cerca de Laraquete, localidad ubicada a 57 kilómetros al sur de Concepción y a 20 kilómetros al norte de Arauco. Único Sello de Origen de la región del Biobío.","i":"No existe infraestructura","s":"A través de esta piedra existen artesanos que logran promocionar sus servicios","q":0,"f":"img/R-11.jpg","fc":"Artesanía en quiastolita (piedra cruz) de Laraquete. Fotografía: Mar del Sur, Wikimedia Commons (CC BY-SA 4.0)."},{"c":"A-27","n":"Playa Curaquilla","t":"Atractivo","k":"Natural","z":"Arauco y alrededores","p":"a","lat":-37.2478,"lon":-73.3978,"d":"Balneario costero, de gran belleza natural ideal para quienes deseen relajarse o practicar deportes náuticos.\nPlaya con gran demanda turística por ser un lugar donde se practica Surf y Bodyboard. Cuenta con cabañas, quinchos y tinajas, panorama ideal para disfrutar en familia.\nPlaya con gran albergue de aves costeras, entre ellas el Pilpilén (Haematopus palliatus) ave residente del lugar, nidifica en la costa y con una gran importancia para este territorio.","i":"No existe infraestructura","s":"No posee","q":0},{"c":"A-30","n":"Playa Horcones, El Puno y Barco Barlovento","t":"Atractivo","k":"Natural","z":"Arauco y alrededores","p":"a","lat":-37.2219,"lon":-73.243,"d":"Playa rodeada de un ambiente tranquilo, es visitada por residentes de la zona y por fanáticos de la pesca deportiva o recreativa. Al igual tiene un gran interés fotográfico por la razón de un barco fantasma el cual lo hace famoso en interés visual.\nAlberga una gran cantidad de aves costeras sobre todo en épocas de nidificación (septiembre - diciembre), al ser una playa tranquila, es ideal para que ellas residan en este lugar.","i":"Posee el barco Barlovento abandonado lo cual es un atractivo para los turistas, ya que la gran mayoría va a sacarse fotos","s":"No posee","q":0},{"c":"A-31","n":"Playa Quidico Lile","t":"Atractivo","k":"Natural","z":"Quidico, Yani y Lile","p":"a","lat":-37.3722,"lon":-73.6268,"d":"Sitio costero con gran valor ecológico, paisajístico, cultural y deportes náuticos.\nPlaya de aguas claras, arenas finas y vientos frescos, no siempre es ideal para bañarse, pero sí para practicar deportes náuticos. Zona para disfrutar en familia y quienes buscan paz y aventura.\nEn ella residen diferentes aves como el Zarapito, Gaviota Dominicana, Colegial, entre otros y recordando que las costas de la provincia son parte del Corredor Azul de Cetáceos de América Latina.","i":"No existe infraestructura","s":"No posee","q":0},{"c":"A-36","n":"Río El Cajón - Piedra Cruz","t":"Atractivo","k":"Natural","z":"Laraquete","p":"a","lat":-37.17,"lon":-73.17,"d":"El “Río El Cajón” es un torrente que nace desde la vertiente occidental de la Cordillera de Nahuelbuta. Sus aguas recorren el cordón montañoso para salir a la llanura de Laraquete. A este río también se le denomina Cruces, porque en su lecho se encuentran las piedras en cuyo centro está dibujada una cruz de color negro, para pasar días de descanso al aire libre y en familia, compartiendo del baño, del descanso y de un rico picnic.","i":"No existe infraestructura","s":"No posee","q":0},{"c":"A-37","n":"Santuario de la Naturaleza - Humedal Tubul Raqui","t":"Atractivo","k":"Natural","z":"Tubul y Raqui","p":"e","lat":-37.247,"lon":-73.4676,"d":"El Humedal Tubul-Raqui es un valioso ecosistema costero situado en la comuna de Arauco, en la Región del Biobío, Chile. Con una superficie de aproximadamente 935 hectáreas, fue declarado Santuario de la Naturaleza en agosto de 2024, en reconocimiento a su notable relevancia ecológica, cultural y social. Este humedal destaca por sus paisajes únicos y su rica biodiversidad, albergando numerosas especies nativas, especialmente aves, lo que lo convierte en un lugar ideal para la observación de fauna, caminatas ecológicas y actividades de turismo sustentable.","i":"Existe el mirador centinela cerca donde se pueden realizar avistamiento de aves.","s":"No posee","q":0},{"c":"A-39","n":"Sendero Marihueñu","t":"Atractivo","k":"Natural","z":"Laraquete","p":"e","lat":-37.1583,"lon":-73.1812,"d":"Sendero ubicado en el cerro Andalicán de la localidad de Laraquete, su nombre deriva de la batalla de Marihueñu en 1954 hito histórico de la guerra de Arauco. Cuenta con un mirador donde se puede observar Arauco completo y el borde costero.","i":"Mirador","s":"No posee","q":0},{"c":"A-13","n":"Circuito de turismo rural de Arauco","t":"Atractivo","k":"Cultural","z":"Laraquete","p":"r","lat":-37.172,"lon":-73.18,"d":"Ruta turística lanzada en 2022 para rescatar la cultura e identidad local, con énfasis en las raíces campesinas, lafkenche y mapuche, que en su inicio agrupó a 10 emprendedores del mundo rural. En la temporada 2025 se promocionó un circuito de cuatro emprendimientos liderados por mujeres que comienza en Laraquete e incluye un taller de piedra cruz y el taller textil Witral Arauco, combinando gastronomía, artesanía, cultura mapuche y atractivos naturales.","i":"Infraestructura propia de cada emprendimiento. Por catastrar.","s":"Gastronomía, artesanía, talleres y experiencias guiadas ofrecidas por emprendimientos de la agricultura familiar campesina.","o":"Radio Agricultura, 04-02-2022, «Lanzan ruta turística para rescatar el patrimonio cultural de la comuna de Arauco»; Diario El Sur, 25-01-2025.","q":1},{"c":"A-18","n":"Feria y Festival de la Mesa de Artesanía de la Provincia de Arauco","t":"Atractivo","k":"Cultural","z":"Laraquete","p":"a","lat":-37.17,"lon":-73.1905,"d":"Encuentro provincial de artesanos que se realiza en la Costanera de Laraquete y abre el Mes de la Artesanía en la Región del Biobío (domingo 2 de noviembre de 2025, de 12:00 a 20:00 horas). Reúne oficios artesanales de las siete comunas de la provincia, entre ellos la piedra cruz, el textil y la cestería.","i":"Costanera de Laraquete (ficha A-08).","s":"Venta de artesanía y actividades culturales durante el evento.","o":"Ministerio de las Culturas, las Artes y el Patrimonio, «Mes de la Artesanía en el Biobío» (2025).","q":1},{"c":"A-19","n":"Fiesta Araucana / Semana de Arauco","t":"Atractivo","k":"Cultural","z":"Arauco y alrededores","p":"r","lat":-37.243,"lon":-73.318,"d":"Celebración comunal de verano que convoca a las organizaciones de la comuna en torno a la Semana de Arauco. En 2025 se realizó entre el 7 y el 16 de febrero, con actividades entre el sector Media Luna de Arauco y la Costanera de Laraquete. Incluye espectáculos artísticos, gastronomía y artesanía, y es una de las principales instancias de movilización de visitantes en temporada estival.","i":"Uso de espacios públicos (Media Luna de Arauco, Costanera de Laraquete, playa y plaza).","s":"Gastronomía, artesanía y espectáculos durante el evento.","o":"Diario El Sur, 04-02-2025, «Destacan impacto turístico y masiva asistencia en fiestas costumbristas»; blog Our Biobío (2010).","q":1},{"c":"A-40","n":"Talleres y venta de artesanía en piedra cruz de Laraquete","t":"Atractivo","k":"Cultural","z":"Laraquete","p":"a","lat":-37.1665,"lon":-73.186,"d":"Laraquete es conocido por sus tiendas y talleres artesanales que elaboran figuras, anillos, collares, llaveros y colgantes con piezas de quiastolita, localmente llamadas «piedras cruces», que se recolectan en el lecho del río El Cajón o Cruces (fichas A-36 y A-26). La actividad está asociada a la leyenda local que atribuye las cruces a las almas de los indígenas caídos en la Guerra de Arauco. Algunos talleres ofrecen experiencias en que el visitante recolecta piedras en el río y elabora su propio recuerdo en el taller.","i":"Locales comerciales y talleres en Laraquete. Por catastrar su número y ubicación.","s":"Venta de artesanía y experiencias guiadas de recolección y lapidado ofrecidas por emprendedoras locales.","o":"Wikipedia (es), «Arauco (Chile)»; Diario El Sur, 25-01-2025 (circuito de turismo rural de Arauco); es-academic, «Laraquete».","q":1,"f":"img/P-04.jpg","fc":"Artesanía en piedra cruz, Laraquete. Fotografía: Romigraphy, Wikimedia Commons (CC BY-SA 3.0)."},{"c":"A-07","n":"Carampangue – Pueblo Viejo y confluencia de los ríos Conumo y Carampangue","t":"Atractivo","k":"Cultural","z":"Carampangue y Ramadillas","p":"a","lat":-37.25,"lon":-73.233,"d":"Localidad situada en el acceso a Arauco desde la Ruta 160, a unos 50 km al sur de Concepción, colindante con la ciudad de Arauco y con Ramadillas. La carretera la divide en dos sectores, conocidos por los habitantes como Carampangue Viejo y Carampangue Nuevo; junto con Conumo, La Meseta, Chillancito y Pichilo reúne cerca de 6.000 habitantes. Cuenta con comercio local, parroquia y servicios básicos.\nSu interés turístico es principalmente histórico: algunas fuentes sitúan en la confluencia de los ríos Conumo y Carampangue el emplazamiento del fuerte español «San Felipe de Arauco», fundado por Pedro de Valdivia en 1552, antecedente de la actual ciudad de Arauco, que en 1590 fue trasladada hacia la costa.","i":"Sin infraestructura turística específica identificada (señalética interpretativa, miradores o puntos de información).","s":"Comercio local y alojamiento sobre la Ruta 160 (se registra al menos un hotel en Carampangue). Por catastrar.","o":"EcuRed, «Arauco (Chile)»; Wikipedia, «Carampangue» y «Arauco, Chile»; Consejo de Monumentos Nacionales, ficha «Cerro Colo Colo» (2024).","q":1},{"c":"A-08","n":"Casa patronal del ex fundo Llico","t":"Atractivo","k":"Cultural","z":"Llico y La Cal","p":"r","lat":-37.196,"lon":-73.562,"d":"Inmueble ubicado en la Costanera de Llico, correspondiente a la casa del antiguo fundo Llico, que tuvo cerca de 600 hectáreas. Fue construida entre 1920 y 1930 por Filidor Gaete y conserva el volumen simple de bodega o granero propio de la arquitectura rural de la época. Complementa la oferta de Caleta Llico (ficha A-02) como testimonio de la historia agraria del sector.","i":"Por verificar en terreno su estado, propiedad y posibilidad de visita.","s":"Sin servicios turísticos identificados.","o":"Blog Our Biobío (2010), inventario de patrimonio de la comuna de Arauco.","q":1},{"c":"A-34","n":"Ramadillas y patrimonio ferroviario del ramal Concepción–Curanilahue","t":"Atractivo","k":"Cultural","z":"Carampangue y Ramadillas","p":"a","lat":-37.305,"lon":-73.258,"d":"Ramadillas es una localidad de la comuna situada junto a la Ruta 160, en el límite con Carampangue. Forma parte del corredor histórico del ferrocarril que unía Concepción con Curanilahue a lo largo de la cuenca carbonífera del golfo de Arauco, con estaciones en la comuna como Laraquete y Horcones. Se propone como recurso de interés para un eventual circuito de patrimonio ferroviario y minero que conecte con la oferta de Lota y Coronel.","i":"Por verificar el estado actual de estaciones, andenes, puentes y otras obras ferroviarias en la comuna.","s":"Sin servicios turísticos identificados.","o":"Wikipedia (es), «Arauco (Chile)» y «Laraquete (estación)»; Santa-Cruz, J. C. (2018), «Gestión del patrimonio carbonífero en contextos recesivos», EURE 44(132).","q":1,"f":"img/P-07.jpg","fc":"Tren turístico a Laraquete cruzando los bosques de Chivilingo (comuna de Lota), en el ramal hacia Arauco. Fotografía: Sebastián Betancourt, Wikimedia Commons (CC BY 2.0)."},{"c":"A-35","n":"Río Carampangue (curso medio y riberas)","t":"Atractivo","k":"Natural","z":"Carampangue y Ramadillas","p":"r","lat":-37.265,"lon":-73.255,"d":"Principal cuenca hidrográfica de la comuna. El río nace en la parte alta de la cordillera de Nahuelbuta y corre en dirección sureste–noroeste hasta desembocar en las proximidades de la ciudad de Arauco, donde forma la laguna litoral y el humedal protegido como Santuario de la Naturaleza (ficha A-38). Su curso medio, entre Ramadillas, Carampangue y Conumo, presenta potencial para actividades de baja intensidad como paseos ribereños, observación de flora y fauna, pesca recreativa y kayak.","i":"Sin infraestructura turística identificada en el curso medio.","s":"Sin servicios turísticos identificados.","o":"EcuRed, «Arauco (Chile)»; Wikipedia, «Carampangue River».","q":1}];
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const col=k=>k==='Cultural'?'#d0602e':'#2e8b57';
+const PREC={e:'Georreferenciada',a:'Aproximada (localidad o sector)',r:'Referencial: validar con el municipio'};
+const map=L.map('map',{zoomControl:true,minZoom:9,maxZoom:16,maxBounds:[[-37.75,-74.2],[-36.85,-72.5]],attributionControl:false});
+map.createPane('base').style.zIndex=300;
+L.imageOverlay('mapa_base.webp',[[-37.45263688716259, -73.75751085923294], [-37.132885157868415, -72.95429473332823]],{pane:'base',interactive:false}).addTo(map);
+L.geoJSON(BASE,{style:f=>({color:'#6b6b6b',weight:f.properties.n==='Arauco'?3:1.5,fill:false,dashArray:f.properties.n==='Arauco'?'1 6':'1 5',lineCap:'round'}),interactive:false}).addTo(map);
+const HOME=[[-37.43,-73.72],[-37.14,-73.06]];map.fitBounds(HOME);addEventListener('load',()=>{map.invalidateSize();map.fitBounds(HOME)});
+function ficha(p){
+ const row=(a,b)=>`<tr><td>${a}</td><td>${esc(b)}</td></tr>`;
+ const sec=(h,t)=>t?`<h3>${h}</h3><p>${esc(t).replace(/\n/g,'<br>')}</p>`:`<h3>${h}</h3><p><em>Sin información en el catastro</em></p>`;
+ const fig=p.f?`<figure style="margin:0"><img src="${p.f}" alt="${esc(p.n)}"><figcaption>${esc(p.fc)}</figcaption></figure>`:`<div class="nof">Sin fotografía de libre uso disponible</div>`;
+ return `<div class="fi"><header><div class="cd">${esc(p.c)} · Atractivo turístico<span class="k" style="background:${col(p.k)}">${esc(p.k)}</span>${p.q?'<span class="tag">PROPUESTA</span>':''}</div><h2>${esc(p.n)}</h2></header><div class="bd">${fig}<table>${row('Sector',p.z)}${row('Origen',p.q?'Propuesta del equipo técnico (por validar)':'Catastro municipal 2026')}${row('Ubicación',PREC[p.p])}</table>${sec('Descripción',p.d)}${sec('Infraestructura',p.i)}${sec('Servicios turísticos',p.s)}${p.q&&p.o?`<h3>Fuentes consultadas</h3><p>${esc(p.o)}</p>`:''}</div></div>`;}
+const M={};const on={Natural:true,Cultural:true};
+P.forEach(p=>{const m=L.circleMarker([p.lat,p.lon],{radius:9,color:'#fff',weight:2,fillColor:col(p.k),fillOpacity:1});
+ m.bindTooltip(esc(p.c+' · '+p.n),{direction:'top',offset:[0,-8]});
+ m.bindPopup(()=>ficha(p),{maxWidth:380,minWidth:280,autoPanPaddingTopLeft:[20,20],autoPanPaddingBottomRight:[20,20]});
+ m.on('keypress',e=>{if(e.originalEvent.key==='Enter')m.openPopup()});
+ m.addTo(map);M[p.c]=m;});
+const lg=L.control({position:'bottomleft'});lg.onAdd=()=>{const d=L.DomUtil.create('div','lgd');d.innerHTML='<div><i style="background:var(--nat);border-color:#fff"></i>Atractivo natural</div><div><i style="background:var(--cul);border-color:#fff"></i>Atractivo cultural</div><div><span class="ln"></span>Límite comunal</div>';return d};lg.addTo(map);
+L.control.scale({imperial:false,position:'bottomright'}).addTo(map);
+const dl=document.getElementById('dl');dl.innerHTML=P.slice().sort((a,b)=>a.n.localeCompare(b.n,'es')).map(p=>`<option value="${esc(p.n)}">`).join('');
+const nrm=x=>x.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+function upd(){const q=nrm(document.getElementById('q').value.trim());let n=0;
+ P.forEach(p=>{const v=on[p.k]&&(!q||nrm(p.n).includes(q));const m=M[p.c];if(v){n++;if(!map.hasLayer(m))m.addTo(map)}else if(map.hasLayer(m))map.removeLayer(m)});
+ document.getElementById('n').textContent=n+' de '+P.length+' atractivos';
+ const ex=P.find(p=>nrm(p.n)===q);if(ex){map.setView([ex.lat,ex.lon],Math.max(map.getZoom(),13));M[ex.c].openPopup()}}
+document.querySelectorAll('.chip').forEach(b=>b.addEventListener('click',()=>{on[b.dataset.k]=!on[b.dataset.k];b.setAttribute('aria-pressed',on[b.dataset.k]);upd()}));
+document.getElementById('q').addEventListener('input',upd);upd();
+</script></body></html>
