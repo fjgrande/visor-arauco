@@ -1,6 +1,6 @@
 [build]
   command = '''
-mkdir -p dist && cp -r img logos mapa_base.webp dist/ && sed 's|href="\./index\.html"|href="./mapa-atractivos.html"|g' inicio.html > dist/index.html && sed 's|href="\./inicio\.html"|href="./"|g' index.html > dist/mapa-atractivos.html && sed 's|href="\./inicio\.html"|href="./"|g' "Viajes ocasionales hacia Arauco.html" > "dist/Viajes ocasionales hacia Arauco.html"
+mkdir -p dist && cp -r img logos mapa_base.webp dist/ && sed 's|href="\./index\.html"|href="./mapa-atractivos.html"|g' inicio.html > dist/index.html && sed 's|href="\./inicio\.html"|href="./"|g' index.html > dist/mapa-atractivos.html && sed 's|href="\./inicio\.html"|href="./"|g' "Viajes ocasionales hacia Arauco.html" > "dist/Viajes ocasionales hacia Arauco.html" && sed 's|href="\./inicio\.html"|href="./"|g' prestadores-turisticos.html > dist/prestadores-turisticos.html
 '''
   publish = "dist"
 

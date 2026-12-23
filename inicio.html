@@ -18,6 +18,7 @@
   --edge-soft:rgba(124,196,242,.2);
   --nat:#2e8b57;
   --cul:#d0602e;
+  --vig:#3fa66b;
 }
 *{box-sizing:border-box}
 html,body{
@@ -88,7 +89,7 @@ main{
 }
 .portal{
   width:100%;
-  max-width:980px;
+  max-width:1180px;
 }
 .intro{
   text-align:center;
@@ -124,8 +125,8 @@ main{
 /* Tarjetas selectoras */
 .cards{
   display:grid;
-  grid-template-columns:repeat(2,minmax(0,1fr));
-  gap:clamp(16px,2.6vw,26px);
+  grid-template-columns:repeat(3,minmax(0,1fr));
+  gap:clamp(16px,2.2vw,24px);
 }
 .card{
   position:relative;
@@ -274,7 +275,7 @@ main{
   text-align:center;
 }
 
-@media(max-width:760px){
+@media(max-width:960px){
   .cards{grid-template-columns:1fr}
 }
 @media(max-width:700px){
@@ -299,7 +300,7 @@ main{
   </div>
 
   <header class="bar">
-    <h1>PORTAL DE VISORES TURÍSTICOS · COMUNA DE ARAUCO<small>Plan de Desarrollo Turístico (PLADETUR) · Consulta territorial y análisis de demanda</small></h1>
+    <h1>PORTAL DE VISORES TURÍSTICOS · COMUNA DE ARAUCO<small>Plan de Desarrollo Turístico (PLADETUR) · Consulta territorial, oferta registrada y análisis de demanda</small></h1>
   </header>
 
   <main>
@@ -307,7 +308,7 @@ main{
       <div class="intro">
         <span class="eyebrow">PLADETUR Arauco</span>
         <h2 id="portal-title">Seleccione el visor que desea consultar</h2>
-        <p>Acceda a la cartografía interactiva de atractivos turísticos o al tablero de viajes ocasionales hacia la comuna de Arauco.</p>
+        <p>Acceda a la cartografía interactiva de atractivos turísticos, al catastro de prestadores registrados o al tablero de viajes ocasionales hacia la comuna de Arauco.</p>
       </div>
 
       <div class="cards">
@@ -331,6 +332,28 @@ main{
           <span class="cta"><span>Abrir mapa de atractivos</span><span class="arrow" aria-hidden="true">→</span></span>
         </a>
 
+        <a class="card" href="./prestadores-turisticos.html">
+          <div class="card-head">
+            <div class="icon-box" aria-hidden="true">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M3 21h18"/>
+                <path d="M5 21V7l8-4v18"/>
+                <path d="M19 21V11l-6-4"/>
+                <path d="M9 9v.01M9 12v.01M9 15v.01M9 18v.01"/>
+              </svg>
+            </div>
+            <span class="badge">Oferta registrada</span>
+          </div>
+          <h3>Prestadores de Servicios Turísticos Registrados · Arauco</h3>
+          <p>Explore los 116 registros de prestadores inscritos en SERNATUR (noviembre 2026), con mapa por localidad, filtros por tipo de servicio y vigencia, evolución anual y buscador.</p>
+          <div class="meta">
+            <span class="pill">116 registros</span>
+            <span class="pill"><i class="dot" style="background:var(--vig)"></i>19 vigentes</span>
+            <span class="pill">Datos SERNATUR</span>
+          </div>
+          <span class="cta"><span>Abrir visor de prestadores</span><span class="arrow" aria-hidden="true">→</span></span>
+        </a>
+
         <a class="card" href="./Viajes ocasionales hacia Arauco.html">
           <div class="card-head">
             <div class="icon-box" aria-hidden="true">
@@ -344,10 +367,10 @@ main{
             <span class="badge">Análisis de demanda</span>
           </div>
           <h3>Visor de Viajes Ocasionales hacia Arauco</h3>
-          <p>Consulte los viajes ocasionales recibidos desde todas las comunas de Chile entre 2019 y 2026: mapa coroplético de origen, ranking nacional, estacionalidad mensual y evolución anual.</p>
+          <p>Consulte los viajes ocasionales recibidos desde todas las comunas de Chile entre 2019 y 2026: mapa coroplético interactivo con zoom, ranking nacional, estacionalidad mensual y evolución anual.</p>
           <div class="meta">
             <span class="pill">Serie 2019 – sep 2026</span>
-            <span class="pill">Mapa de orígenes</span>
+            <span class="pill">Mapa interactivo</span>
             <span class="pill">Datos Sernatur</span>
           </div>
           <span class="cta"><span>Abrir visor de viajes</span><span class="arrow" aria-hidden="true">→</span></span>

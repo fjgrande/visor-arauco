@@ -1,0 +1,786 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Prestadores turísticos registrados · Arauco</title>
+<link href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@300;400;600&display=swap" rel="stylesheet">
+<style>/* required styles */
+
+.leaflet-pane,
+.leaflet-tile,
+.leaflet-marker-icon,
+.leaflet-marker-shadow,
+.leaflet-tile-container,
+.leaflet-pane > svg,
+.leaflet-pane > canvas,
+.leaflet-zoom-box,
+.leaflet-image-layer,
+.leaflet-layer {
+	position: absolute;
+	left: 0;
+	top: 0;
+	}
+.leaflet-container {
+	overflow: hidden;
+	}
+.leaflet-tile,
+.leaflet-marker-icon,
+.leaflet-marker-shadow {
+	-webkit-user-select: none;
+	   -moz-user-select: none;
+	        user-select: none;
+	  -webkit-user-drag: none;
+	}
+/* Prevents IE11 from highlighting tiles in blue */
+.leaflet-tile::selection {
+	background: transparent;
+}
+/* Safari renders non-retina tile on retina better with this, but Chrome is worse */
+.leaflet-safari .leaflet-tile {
+	image-rendering: -webkit-optimize-contrast;
+	}
+/* hack that prevents hw layers "stretching" when loading new tiles */
+.leaflet-safari .leaflet-tile-container {
+	width: 1600px;
+	height: 1600px;
+	-webkit-transform-origin: 0 0;
+	}
+.leaflet-marker-icon,
+.leaflet-marker-shadow {
+	display: block;
+	}
+/* .leaflet-container svg: reset svg max-width decleration shipped in Joomla! (joomla.org) 3.x */
+/* .leaflet-container img: map is broken in FF if you have max-width: 100% on tiles */
+.leaflet-container .leaflet-overlay-pane svg {
+	max-width: none !important;
+	max-height: none !important;
+	}
+.leaflet-container .leaflet-marker-pane img,
+.leaflet-container .leaflet-shadow-pane img,
+.leaflet-container .leaflet-tile-pane img,
+.leaflet-container img.leaflet-image-layer,
+.leaflet-container .leaflet-tile {
+	max-width: none !important;
+	max-height: none !important;
+	width: auto;
+	padding: 0;
+	}
+
+.leaflet-container img.leaflet-tile {
+	/* See: https://bugs.chromium.org/p/chromium/issues/detail?id=600120 */
+	mix-blend-mode: plus-lighter;
+}
+
+.leaflet-container.leaflet-touch-zoom {
+	-ms-touch-action: pan-x pan-y;
+	touch-action: pan-x pan-y;
+	}
+.leaflet-container.leaflet-touch-drag {
+	-ms-touch-action: pinch-zoom;
+	/* Fallback for FF which doesn't support pinch-zoom */
+	touch-action: none;
+	touch-action: pinch-zoom;
+}
+.leaflet-container.leaflet-touch-drag.leaflet-touch-zoom {
+	-ms-touch-action: none;
+	touch-action: none;
+}
+.leaflet-container {
+	-webkit-tap-highlight-color: transparent;
+}
+.leaflet-container a {
+	-webkit-tap-highlight-color: rgba(51, 181, 229, 0.4);
+}
+.leaflet-tile {
+	filter: inherit;
+	visibility: hidden;
+	}
+.leaflet-tile-loaded {
+	visibility: inherit;
+	}
+.leaflet-zoom-box {
+	width: 0;
+	height: 0;
+	-moz-box-sizing: border-box;
+	     box-sizing: border-box;
+	z-index: 800;
+	}
+/* workaround for https://bugzilla.mozilla.org/show_bug.cgi?id=888319 */
+.leaflet-overlay-pane svg {
+	-moz-user-select: none;
+	}
+
+.leaflet-pane         { z-index: 400; }
+
+.leaflet-tile-pane    { z-index: 200; }
+.leaflet-overlay-pane { z-index: 400; }
+.leaflet-shadow-pane  { z-index: 500; }
+.leaflet-marker-pane  { z-index: 600; }
+.leaflet-tooltip-pane   { z-index: 650; }
+.leaflet-popup-pane   { z-index: 700; }
+
+.leaflet-map-pane canvas { z-index: 100; }
+.leaflet-map-pane svg    { z-index: 200; }
+
+.leaflet-vml-shape {
+	width: 1px;
+	height: 1px;
+	}
+.lvml {
+	behavior: url(#default#VML);
+	display: inline-block;
+	position: absolute;
+	}
+
+
+/* control positioning */
+
+.leaflet-control {
+	position: relative;
+	z-index: 800;
+	pointer-events: visiblePainted; /* IE 9-10 doesn't have auto */
+	pointer-events: auto;
+	}
+.leaflet-top,
+.leaflet-bottom {
+	position: absolute;
+	z-index: 1000;
+	pointer-events: none;
+	}
+.leaflet-top {
+	top: 0;
+	}
+.leaflet-right {
+	right: 0;
+	}
+.leaflet-bottom {
+	bottom: 0;
+	}
+.leaflet-left {
+	left: 0;
+	}
+.leaflet-control {
+	float: left;
+	clear: both;
+	}
+.leaflet-right .leaflet-control {
+	float: right;
+	}
+.leaflet-top .leaflet-control {
+	margin-top: 10px;
+	}
+.leaflet-bottom .leaflet-control {
+	margin-bottom: 10px;
+	}
+.leaflet-left .leaflet-control {
+	margin-left: 10px;
+	}
+.leaflet-right .leaflet-control {
+	margin-right: 10px;
+	}
+
+
+/* zoom and fade animations */
+
+.leaflet-fade-anim .leaflet-popup {
+	opacity: 0;
+	-webkit-transition: opacity 0.2s linear;
+	   -moz-transition: opacity 0.2s linear;
+	        transition: opacity 0.2s linear;
+	}
+.leaflet-fade-anim .leaflet-map-pane .leaflet-popup {
+	opacity: 1;
+	}
+.leaflet-zoom-animated {
+	-webkit-transform-origin: 0 0;
+	    -ms-transform-origin: 0 0;
+	        transform-origin: 0 0;
+	}
+svg.leaflet-zoom-animated {
+	will-change: transform;
+}
+
+.leaflet-zoom-anim .leaflet-zoom-animated {
+	-webkit-transition: -webkit-transform 0.25s cubic-bezier(0,0,0.25,1);
+	   -moz-transition:    -moz-transform 0.25s cubic-bezier(0,0,0.25,1);
+	        transition:         transform 0.25s cubic-bezier(0,0,0.25,1);
+	}
+.leaflet-zoom-anim .leaflet-tile,
+.leaflet-pan-anim .leaflet-tile {
+	-webkit-transition: none;
+	   -moz-transition: none;
+	        transition: none;
+	}
+
+.leaflet-zoom-anim .leaflet-zoom-hide {
+	visibility: hidden;
+	}
+
+
+/* cursors */
+
+.leaflet-interactive {
+	cursor: pointer;
+	}
+.leaflet-grab {
+	cursor: -webkit-grab;
+	cursor:    -moz-grab;
+	cursor:         grab;
+	}
+.leaflet-crosshair,
+.leaflet-crosshair .leaflet-interactive {
+	cursor: crosshair;
+	}
+.leaflet-popup-pane,
+.leaflet-control {
+	cursor: auto;
+	}
+.leaflet-dragging .leaflet-grab,
+.leaflet-dragging .leaflet-grab .leaflet-interactive,
+.leaflet-dragging .leaflet-marker-draggable {
+	cursor: move;
+	cursor: -webkit-grabbing;
+	cursor:    -moz-grabbing;
+	cursor:         grabbing;
+	}
+
+/* marker & overlays interactivity */
+.leaflet-marker-icon,
+.leaflet-marker-shadow,
+.leaflet-image-layer,
+.leaflet-pane > svg path,
+.leaflet-tile-container {
+	pointer-events: none;
+	}
+
+.leaflet-marker-icon.leaflet-interactive,
+.leaflet-image-layer.leaflet-interactive,
+.leaflet-pane > svg path.leaflet-interactive,
+svg.leaflet-image-layer.leaflet-interactive path {
+	pointer-events: visiblePainted; /* IE 9-10 doesn't have auto */
+	pointer-events: auto;
+	}
+
+/* visual tweaks */
+
+.leaflet-container {
+	background: #ddd;
+	outline-offset: 1px;
+	}
+.leaflet-container a {
+	color: #0078A8;
+	}
+.leaflet-zoom-box {
+	border: 2px dotted #38f;
+	background: rgba(255,255,255,0.5);
+	}
+
+
+/* general typography */
+.leaflet-container {
+	font-family: "Helvetica Neue", Arial, Helvetica, sans-serif;
+	font-size: 12px;
+	font-size: 0.75rem;
+	line-height: 1.5;
+	}
+
+
+/* general toolbar styles */
+
+.leaflet-bar {
+	box-shadow: 0 1px 5px rgba(0,0,0,0.65);
+	border-radius: 4px;
+	}
+.leaflet-bar a {
+	background-color: #fff;
+	border-bottom: 1px solid #ccc;
+	width: 26px;
+	height: 26px;
+	line-height: 26px;
+	display: block;
+	text-align: center;
+	text-decoration: none;
+	color: black;
+	}
+.leaflet-bar a,
+.leaflet-control-layers-toggle {
+	background-position: 50% 50%;
+	background-repeat: no-repeat;
+	display: block;
+	}
+.leaflet-bar a:hover,
+.leaflet-bar a:focus {
+	background-color: #f4f4f4;
+	}
+.leaflet-bar a:first-child {
+	border-top-left-radius: 4px;
+	border-top-right-radius: 4px;
+	}
+.leaflet-bar a:last-child {
+	border-bottom-left-radius: 4px;
+	border-bottom-right-radius: 4px;
+	border-bottom: none;
+	}
+.leaflet-bar a.leaflet-disabled {
+	cursor: default;
+	background-color: #f4f4f4;
+	color: #bbb;
+	}
+
+.leaflet-touch .leaflet-bar a {
+	width: 30px;
+	height: 30px;
+	line-height: 30px;
+	}
+.leaflet-touch .leaflet-bar a:first-child {
+	border-top-left-radius: 2px;
+	border-top-right-radius: 2px;
+	}
+.leaflet-touch .leaflet-bar a:last-child {
+	border-bottom-left-radius: 2px;
+	border-bottom-right-radius: 2px;
+	}
+
+/* zoom control */
+
+.leaflet-control-zoom-in,
+.leaflet-control-zoom-out {
+	font: bold 18px 'Lucida Console', Monaco, monospace;
+	text-indent: 1px;
+	}
+
+.leaflet-touch .leaflet-control-zoom-in, .leaflet-touch .leaflet-control-zoom-out  {
+	font-size: 22px;
+	}
+
+
+/* layers control */
+
+.leaflet-control-layers {
+	box-shadow: 0 1px 5px rgba(0,0,0,0.4);
+	background: #fff;
+	border-radius: 5px;
+	}
+.leaflet-control-layers-toggle {
+	background-image: url(images/layers.png);
+	width: 36px;
+	height: 36px;
+	}
+.leaflet-retina .leaflet-control-layers-toggle {
+	background-image: url(images/layers-2x.png);
+	background-size: 26px 26px;
+	}
+.leaflet-touch .leaflet-control-layers-toggle {
+	width: 44px;
+	height: 44px;
+	}
+.leaflet-control-layers .leaflet-control-layers-list,
+.leaflet-control-layers-expanded .leaflet-control-layers-toggle {
+	display: none;
+	}
+.leaflet-control-layers-expanded .leaflet-control-layers-list {
+	display: block;
+	position: relative;
+	}
+.leaflet-control-layers-expanded {
+	padding: 6px 10px 6px 6px;
+	color: #333;
+	background: #fff;
+	}
+.leaflet-control-layers-scrollbar {
+	overflow-y: scroll;
+	overflow-x: hidden;
+	padding-right: 5px;
+	}
+.leaflet-control-layers-selector {
+	margin-top: 2px;
+	position: relative;
+	top: 1px;
+	}
+.leaflet-control-layers label {
+	display: block;
+	font-size: 13px;
+	font-size: 1.08333em;
+	}
+.leaflet-control-layers-separator {
+	height: 0;
+	border-top: 1px solid #ddd;
+	margin: 5px -10px 5px -6px;
+	}
+
+/* Default icon URLs */
+.leaflet-default-icon-path { /* used only in path-guessing heuristic, see L.Icon.Default */
+	background-image: url(images/marker-icon.png);
+	}
+
+
+/* attribution and scale controls */
+
+.leaflet-container .leaflet-control-attribution {
+	background: #fff;
+	background: rgba(255, 255, 255, 0.8);
+	margin: 0;
+	}
+.leaflet-control-attribution,
+.leaflet-control-scale-line {
+	padding: 0 5px;
+	color: #333;
+	line-height: 1.4;
+	}
+.leaflet-control-attribution a {
+	text-decoration: none;
+	}
+.leaflet-control-attribution a:hover,
+.leaflet-control-attribution a:focus {
+	text-decoration: underline;
+	}
+.leaflet-attribution-flag {
+	display: inline !important;
+	vertical-align: baseline !important;
+	width: 1em;
+	height: 0.6669em;
+	}
+.leaflet-left .leaflet-control-scale {
+	margin-left: 5px;
+	}
+.leaflet-bottom .leaflet-control-scale {
+	margin-bottom: 5px;
+	}
+.leaflet-control-scale-line {
+	border: 2px solid #777;
+	border-top: none;
+	line-height: 1.1;
+	padding: 2px 5px 1px;
+	white-space: nowrap;
+	-moz-box-sizing: border-box;
+	     box-sizing: border-box;
+	background: rgba(255, 255, 255, 0.8);
+	text-shadow: 1px 1px #fff;
+	}
+.leaflet-control-scale-line:not(:first-child) {
+	border-top: 2px solid #777;
+	border-bottom: none;
+	margin-top: -2px;
+	}
+.leaflet-control-scale-line:not(:first-child):not(:last-child) {
+	border-bottom: 2px solid #777;
+	}
+
+.leaflet-touch .leaflet-control-attribution,
+.leaflet-touch .leaflet-control-layers,
+.leaflet-touch .leaflet-bar {
+	box-shadow: none;
+	}
+.leaflet-touch .leaflet-control-layers,
+.leaflet-touch .leaflet-bar {
+	border: 2px solid rgba(0,0,0,0.2);
+	background-clip: padding-box;
+	}
+
+
+/* popup */
+
+.leaflet-popup {
+	position: absolute;
+	text-align: center;
+	margin-bottom: 20px;
+	}
+.leaflet-popup-content-wrapper {
+	padding: 1px;
+	text-align: left;
+	border-radius: 12px;
+	}
+.leaflet-popup-content {
+	margin: 13px 24px 13px 20px;
+	line-height: 1.3;
+	font-size: 13px;
+	font-size: 1.08333em;
+	min-height: 1px;
+	}
+.leaflet-popup-content p {
+	margin: 17px 0;
+	margin: 1.3em 0;
+	}
+.leaflet-popup-tip-container {
+	width: 40px;
+	height: 20px;
+	position: absolute;
+	left: 50%;
+	margin-top: -1px;
+	margin-left: -20px;
+	overflow: hidden;
+	pointer-events: none;
+	}
+.leaflet-popup-tip {
+	width: 17px;
+	height: 17px;
+	padding: 1px;
+
+	margin: -10px auto 0;
+	pointer-events: auto;
+
+	-webkit-transform: rotate(45deg);
+	   -moz-transform: rotate(45deg);
+	    -ms-transform: rotate(45deg);
+	        transform: rotate(45deg);
+	}
+.leaflet-popup-content-wrapper,
+.leaflet-popup-tip {
+	background: white;
+	color: #333;
+	box-shadow: 0 3px 14px rgba(0,0,0,0.4);
+	}
+.leaflet-container a.leaflet-popup-close-button {
+	position: absolute;
+	top: 0;
+	right: 0;
+	border: none;
+	text-align: center;
+	width: 24px;
+	height: 24px;
+	font: 16px/24px Tahoma, Verdana, sans-serif;
+	color: #757575;
+	text-decoration: none;
+	background: transparent;
+	}
+.leaflet-container a.leaflet-popup-close-button:hover,
+.leaflet-container a.leaflet-popup-close-button:focus {
+	color: #585858;
+	}
+.leaflet-popup-scrolled {
+	overflow: auto;
+	}
+
+.leaflet-oldie .leaflet-popup-content-wrapper {
+	-ms-zoom: 1;
+	}
+.leaflet-oldie .leaflet-popup-tip {
+	width: 24px;
+	margin: 0 auto;
+
+	-ms-filter: "progid:DXImageTransform.Microsoft.Matrix(M11=0.70710678, M12=0.70710678, M21=-0.70710678, M22=0.70710678)";
+	filter: progid:DXImageTransform.Microsoft.Matrix(M11=0.70710678, M12=0.70710678, M21=-0.70710678, M22=0.70710678);
+	}
+
+.leaflet-oldie .leaflet-control-zoom,
+.leaflet-oldie .leaflet-control-layers,
+.leaflet-oldie .leaflet-popup-content-wrapper,
+.leaflet-oldie .leaflet-popup-tip {
+	border: 1px solid #999;
+	}
+
+
+/* div icon */
+
+.leaflet-div-icon {
+	background: #fff;
+	border: 1px solid #666;
+	}
+
+
+/* Tooltip */
+/* Base styles for the element that has a tooltip */
+.leaflet-tooltip {
+	position: absolute;
+	padding: 6px;
+	background-color: #fff;
+	border: 1px solid #fff;
+	border-radius: 3px;
+	color: #222;
+	white-space: nowrap;
+	-webkit-user-select: none;
+	-moz-user-select: none;
+	-ms-user-select: none;
+	user-select: none;
+	pointer-events: none;
+	box-shadow: 0 1px 3px rgba(0,0,0,0.4);
+	}
+.leaflet-tooltip.leaflet-interactive {
+	cursor: pointer;
+	pointer-events: auto;
+	}
+.leaflet-tooltip-top:before,
+.leaflet-tooltip-bottom:before,
+.leaflet-tooltip-left:before,
+.leaflet-tooltip-right:before {
+	position: absolute;
+	pointer-events: none;
+	border: 6px solid transparent;
+	background: transparent;
+	content: "";
+	}
+
+/* Directions */
+
+.leaflet-tooltip-bottom {
+	margin-top: 6px;
+}
+.leaflet-tooltip-top {
+	margin-top: -6px;
+}
+.leaflet-tooltip-bottom:before,
+.leaflet-tooltip-top:before {
+	left: 50%;
+	margin-left: -6px;
+	}
+.leaflet-tooltip-top:before {
+	bottom: 0;
+	margin-bottom: -12px;
+	border-top-color: #fff;
+	}
+.leaflet-tooltip-bottom:before {
+	top: 0;
+	margin-top: -12px;
+	margin-left: -6px;
+	border-bottom-color: #fff;
+	}
+.leaflet-tooltip-left {
+	margin-left: -6px;
+}
+.leaflet-tooltip-right {
+	margin-left: 6px;
+}
+.leaflet-tooltip-left:before,
+.leaflet-tooltip-right:before {
+	top: 50%;
+	margin-top: -6px;
+	}
+.leaflet-tooltip-left:before {
+	right: 0;
+	margin-right: -12px;
+	border-left-color: #fff;
+	}
+.leaflet-tooltip-right:before {
+	left: 0;
+	margin-left: -12px;
+	border-right-color: #fff;
+	}
+
+/* Printing */
+
+@media print {
+	/* Prevent printers from removing background-images of controls. */
+	.leaflet-control {
+		-webkit-print-color-adjust: exact;
+		print-color-adjust: exact;
+		}
+	}
+</style>
+<style>
+:root{color-scheme:dark;--bg:#041a3d;--panel:#072a5c;--edge:#1b4683;--ink:#fff;--mute:#c3d6ef;--acc:#7cc4f2;--vig:#3fa66b;--nov:#8a97a8}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 "Source Sans 3",system-ui,sans-serif;overflow-x:clip}
+.logos{display:flex;align-items:center;justify-content:space-between;gap:24px;background:#fff;margin:6px 6px 0;padding:3px 22px;height:42px;border:1px solid var(--edge)}
+.logos img{height:30px;width:auto;display:block;object-fit:contain}.logos img.gore{height:36px}
+@media (max-width:700px){.logos{height:auto;flex-wrap:wrap;justify-content:center;gap:12px}}
+.top{display:grid;grid-template-columns:auto auto minmax(0,1fr) auto;align-items:stretch;border:1px solid var(--edge);background:var(--panel);margin:6px 6px 0}
+.back-wrap{display:flex;align-items:center;padding:6px 12px;border-right:1px solid var(--edge)}
+.back-home{font:13.5px "Source Sans 3",sans-serif;color:var(--ink);text-decoration:none;border:1px solid rgba(124,196,242,.35);background:rgba(124,196,242,.08);padding:4px 11px;border-radius:14px;white-space:nowrap;transition:background .15s,border-color .15s}
+.back-home:hover,.back-home:focus-visible{background:rgba(124,196,242,.22);border-color:var(--acc);outline:none}
+.logo{width:58px;display:grid;place-items:center;border-right:1px solid var(--edge)}
+.ttl{padding:6px 14px;display:flex;flex-direction:column;justify-content:center}
+.ttl h1{margin:0;font-weight:400;font-size:clamp(16px,1.6vw,20px);line-height:1.1}.ttl p{margin:2px 0 0;font-size:13px;color:var(--mute)}
+.sels{display:flex;flex-wrap:wrap}.sel{border-left:1px solid var(--edge);padding:6px 12px;min-width:160px;display:flex;flex-direction:column;justify-content:center}
+.sel label{font-size:13px}.sel select{font:14px "Source Sans 3",sans-serif;background:transparent;color:var(--mute);border:0;padding:2px 0;min-height:30px;cursor:pointer}.sel select option{background:var(--panel);color:var(--ink)}
+select:focus-visible,button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.grid{display:grid;grid-template-columns:minmax(210px,.7fr) minmax(0,2fr) minmax(0,1.5fr);grid-template-rows:minmax(0,1.35fr) minmax(0,1fr);gap:6px;padding:6px;height:calc(100vh - 118px);min-height:700px}
+.card{background:var(--panel);border:1px solid var(--edge);display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding:8px 10px;overflow:hidden}
+.card .h{font-size:13px;align-self:stretch;line-height:1.25}.card .n{font-weight:300;font-size:clamp(28px,2.8vw,36px);line-height:1.05;margin:4px 0;font-variant-numeric:tabular-nums}.card .s{font-size:13px;color:var(--mute)}
+.kp{grid-column:1;grid-row:1/3;display:flex;flex-direction:column;gap:6px;min-height:0}.kp .card{flex:1 1 0;min-height:0}
+#mapcard{grid-column:2;grid-row:1;position:relative;padding:0}#map{position:absolute;inset:0;background:#a8d4f3}
+.leaflet-container{background:#a8d4f3;font:inherit}.leaflet-bar a{background:#072a5c;color:var(--ink);border-color:var(--edge)}
+#lst{grid-column:3;grid-row:1/3;justify-content:flex-start;align-items:stretch;text-align:left}
+.ct{font-size:13px;color:var(--acc);font-weight:600;margin:0 0 6px;text-align:left;align-self:stretch}
+.bot{grid-column:2;grid-row:2;display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:6px;min-height:0}
+.bot .card{justify-content:flex-start;align-items:stretch;text-align:left;overflow:auto}
+.plg{display:flex;gap:14px;font-size:12px;color:var(--mute);margin:0 0 6px}.plg i{display:inline-block;width:12px;height:12px;margin-right:5px;vertical-align:-2px}
+.pb{display:grid;grid-template-columns:minmax(110px,170px) 1fr 30px;gap:8px;align-items:center;margin:3px 0;font:13px "Source Sans 3",sans-serif;cursor:pointer;background:none;border:0;color:var(--ink);text-align:left;padding:2px 3px;width:100%}
+.pb:hover,.pb.on{background:rgba(124,196,242,.14)}.pb .tr{display:flex;height:13px;background:rgba(255,255,255,.06)}.pb .tr s{display:block;height:100%;text-decoration:none}.pb b{text-align:right;font-weight:600}
+#q{background:var(--bg);color:var(--ink);border:1px solid var(--edge);font:13px "Source Sans 3",sans-serif;padding:5px 7px;width:100%;margin-bottom:6px}
+.tw{overflow:auto;flex:1}#tab{width:100%;border-collapse:collapse;font-size:12.5px}#tab th{position:sticky;top:0;background:var(--panel);color:var(--mute);font-weight:600;text-align:left;padding:4px 5px;border-bottom:1px solid var(--edge)}
+#tab td{padding:4px 5px;border-bottom:1px solid rgba(124,196,242,.12);vertical-align:top}#tab td small{color:var(--mute)}
+.vg{display:inline-block;font-size:11px;font-weight:600;padding:1px 6px;border-radius:9px;white-space:nowrap}.vg.vy{background:var(--vig);color:#fff}.vg.vn{background:rgba(255,255,255,.14);color:var(--mute)}
+.mlab{font:600 12px "Source Sans 3",sans-serif;color:#10202e;text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 2px #fff;white-space:nowrap}
+.mlg{position:absolute;right:10px;top:10px;z-index:500;background:rgba(4,26,61,.94);border:1px solid var(--edge);padding:8px 10px;font-size:12px;line-height:1.5}
+.mlg i{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:6px;vertical-align:-2px}
+.note{position:absolute;left:10px;bottom:22px;z-index:500;background:rgba(4,26,61,.9);border:1px solid var(--edge);padding:4px 8px;font-size:11.5px;color:var(--mute);max-width:min(420px,70%)}
+.attr{position:absolute;right:0;bottom:0;z-index:500;background:rgba(255,255,255,.8);color:#333;font-size:10.5px;padding:1px 6px}
+.reset{background:none;border:1px solid var(--edge);color:var(--acc);font:13px "Source Sans 3",sans-serif;padding:3px 8px;cursor:pointer;margin-top:4px}
+@media (max-width:1100px){.top{grid-template-columns:1fr}.logo{display:none}.back-wrap{border-right:0;border-bottom:1px solid var(--edge)}.sels{border-top:1px solid var(--edge)}.sel{border-left:0;border-top:1px solid var(--edge);flex:1 1 150px}.grid{grid-template-columns:1fr;grid-template-rows:auto;height:auto}.kp,#mapcard,#lst,.bot{grid-column:1;grid-row:auto}#mapcard{height:480px}.kp{flex-direction:row;flex-wrap:wrap}.kp .card{flex:1 1 200px;min-height:110px}.bot{grid-template-columns:1fr}#lst{max-height:700px}}
+</style></head><body>
+<div class="logos" role="group" aria-label="Instituciones participantes"><img class="gore" src="logos/gore.png" alt="Gobierno Regional del Biobío"><img src="logos/muni.png" alt="Municipalidad de Arauco"><img src="logos/pladetur.png" alt="PLADETUR Arauco, Plan de Desarrollo Turístico"><img src="logos/rau.png" alt="RAU Consultores en Turismo"></div>
+<div class="top"><div class="back-wrap"><a class="back-home" href="./inicio.html">← Volver al inicio</a></div><div class="logo" aria-hidden="true"><svg width="30" height="38" viewBox="0 0 30 38"><path d="M15 1C7.3 1 1 7.2 1 14.9 1 25 15 37 15 37s14-12 14-22.1C29 7.2 22.7 1 15 1z" fill="#7cc4f2"/><circle cx="15" cy="14.5" r="5.5" fill="#072a5c"/></svg></div>
+<div class="ttl"><h1>PRESTADORES DE SERVICIOS TURÍSTICOS REGISTRADOS · COMUNA DE ARAUCO</h1><p>PLADETUR Arauco · Registro Nacional de Prestadores de Servicios Turísticos, SERNATUR (noviembre 2026)</p></div>
+<div class="sels">
+<div class="sel"><label for="fT">Tipo de servicio</label><select id="fT"><option value="">Todos</option></select></div>
+<div class="sel"><label for="fL">Localidad</label><select id="fL"><option value="">Toda la comuna</option></select></div>
+<div class="sel"><label for="fV">Vigencia</label><select id="fV"><option value="">Todos</option><option value="1">Vigentes</option><option value="0">No vigentes</option></select></div>
+</div></div>
+<main class="grid">
+<div class="kp">
+<div class="card"><div class="h">Registros de prestadores</div><div class="n" id="k1">–</div><div class="s" id="k1s"></div></div>
+<div class="card"><div class="h">Registros vigentes</div><div class="n" id="k2">–</div><div class="s" id="k2s"></div></div>
+<div class="card"><div class="h">Alojamiento turístico</div><div class="n" id="k3">–</div><div class="s" id="k3s"></div></div>
+<div class="card"><div class="h">Registros desde 2022</div><div class="n" id="k4">–</div><div class="s" id="k4s"></div></div>
+<div class="card" style="flex:0 0 auto"><div class="s" style="font-size:12px;text-align:left"><b style="color:#fff">Fuente:</b> SERNATUR, Registro Nacional de Prestadores de Servicios Turísticos, comuna de Arauco, noviembre 2026 (116 registros). Cada registro es un servicio inscrito; un prestador puede tener varios.</div><button class="reset" id="rs">Quitar filtros</button></div>
+</div>
+<div class="card" id="mapcard"><div id="map" role="region" aria-label="Mapa de registros por localidad"></div>
+<div class="mlg"><div style="font-weight:600;color:var(--acc)">Registros por localidad</div><div><i style="background:var(--nov)"></i>Total</div><div><i style="background:var(--vig)"></i>Vigentes</div></div>
+<div class="note">Círculos ubicados en el centro de cada localidad (ubicación aproximada para Las Peñas, Horcones y Rumena). Clic para filtrar.</div>
+<div class="attr">Mapa base: PLADETUR Arauco (RAU Consultores)</div></div>
+<div class="bot">
+<div class="card"><div class="ct" id="ctT">Registros por tipo de servicio</div><div class="plg"><span><i style="background:var(--vig)"></i>Vigente</span><span><i style="background:var(--nov)"></i>No vigente</span></div><div id="bT"></div></div>
+<div class="card"><div class="ct">Registros según año de inscripción</div><div class="plg"><span><i style="background:var(--vig)"></i>Hoy vigente</span><span><i style="background:var(--nov)"></i>Hoy no vigente</span></div><div id="yr"></div></div>
+</div>
+<div class="card" id="lst"><div class="ct" id="lt">Listado de prestadores</div><input id="q" type="search" placeholder="Buscar por nombre, clase o dirección…" aria-label="Buscar prestador"><div class="tw"><table id="tab"><thead><tr><th>Nombre comercial</th><th>Servicio · clase</th><th>Localidad · dirección</th><th>Vigencia</th></tr></thead><tbody></tbody></table></div></div>
+</main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"></script>
+<script>{
+const R=[["Natural","Laraquete","GABRIELA MISTRAL 201","Alojamiento turístico","Hotel","HOTEL LARAQUETE",0,2012,"29-06-2012"],["Natural","Laraquete","Alonso De Ercilla 27","Servicios de Producción Artesanal","Artesanía Independiente","ARTESANIA PIEDRA CRUZ LARAQUETE",0,2014,"19-05-2014"],["Natural","Laraquete","LOS ABEDULES 44","Alojamiento turístico","Hostal","HOSTAL LOS ABEDULES",0,2011,"23-12-2011"],["Jurídica","Las Peñas","FUNDO LAS PEÑAS S/N - Km 9,5 Camino a Tubul.","Restaurantes y similares","Restaurante","RESTAURANT ANTULAFKEN",0,2011,"25-12-2011"],["Jurídica","Las Peñas","FUNDO LAS PEÑAS S/N - Km 9,5 Camino a Tubul.","Alojamiento turístico","Hotel","HOTEL ANTULAFKEN",0,2011,"27-12-2011"],["Natural","Arauco","Mariano Latorre 10","Restaurantes y similares","Restaurante","Restaurante Rapa Nui",0,2011,"30-12-2011"],["Natural","Llico","Camino a Llico km 21 S/N","Restaurantes y similares","Cocinería","La Cocina de Renato",0,2012,"06-06-2012"],["Natural","Arauco","SERRANO 258","Alojamiento turístico","Hotel","HOTEL SERRANO",0,2012,"19-06-2012"],["Natural","Arauco","SERRANO 487","Alojamiento turístico","Residencial","RESIDENCIAL EL APOLO",0,2012,"28-06-2012"],["Natural","Carampangue","CAMINO A RAMADILLAS LADO SUR S/N","Alojamiento turístico","Camping o Recinto de Campamento","CAMPING SAN ENRIQUE",0,2012,"29-06-2012"],["Natural","Laraquete","LOS ABEDULES 32","Alojamiento turístico","Residencial","RESIDENCIAL BENJAMIN",0,2012,"28-06-2012"],["Natural","Arauco","Avenida Arturo Prat 134","Restaurantes y similares","Restaurante","El Vergel",0,2013,"13-06-2013"],["Natural","Punta Lavapié","Puerto nuevo s/n","Restaurantes y similares","Restaurante","Restaurante Frente al Mar",0,2013,"20-06-2013"],["Natural","Laraquete","Mariano Latorre 65","Restaurantes y similares","Restaurante","Restaurant LG",0,2013,"10-06-2013"],["Natural","Punta Lavapié","Puerto Chilote s/n","Restaurantes y similares","Restaurante","Yarival",0,2013,"04-06-2013"],["Jurídica","Arauco","avenida prat 315 2","Restaurantes y similares","Restaurante","El Estribo",0,2014,"12-05-2014"],["Jurídica","Llico","Sector playa s/n s/n","Restaurantes y similares","Restaurante","Be-Mar",0,2013,"25-06-2013"],["Natural","Llico","Caleta Llico camino Punta Lavapie s/n","Restaurantes y similares","Restaurante","San Andres",0,2013,"18-06-2013"],["Natural","Punta Lavapié","Calle Principal s/n s/n","Restaurantes y similares","Restaurante","El Mirador",0,2013,"19-06-2013"],["Natural","Laraquete","Mariano Latorre s/n","Restaurantes y similares","Restaurante","Restorant Davo",0,2013,"19-06-2013"],["Jurídica","Carampangue","RUTA 160 - KM 65 CARAMPANGUE ARAUCO S/N","Alojamiento turístico","Hotel","HOTEL ARAUCO",1,2013,"20-06-2013"],["Natural","Ramadillas","Sector Ramadillas S/N","Alojamiento turístico","Camping o Recinto de Campamento","CAMPING RAMADILLAS",0,2013,"21-06-2013"],["Natural","Arauco","Calle Esmeralda 238","Alojamiento turístico","Residencial","RESIDENCIAL EVITA",0,2013,"26-06-2013"],["Jurídica","Carampangue","RUTA 160 - KM 65 CARAMPANGUE ARAUCO S/N","Restaurantes y similares","Restaurante","Restaurant Arauco",1,2013,"04-07-2013"],["Natural","Punta Lavapié","Puerto Bravo calle Arturo Pratt 10","Restaurantes y similares","Restaurante","Restorant La Lumita",0,2013,"23-07-2013"],["Natural","Arauco","Dato Protegido","Guías de Turismo","Especializado en Turismo Aventura","Daniel Fuentes Ortiz",0,2013,"07-11-2013"],["Natural","Arauco","Población nueva esperanza, calle los patos 124","Restaurantes y similares","Cocinería","Rocasse",0,2013,"11-12-2013"],["Jurídica","Arauco","Avenida Prat 105","Restaurantes y similares","Restaurante","Alicura Restaurant",0,2014,"26-11-2014"],["Jurídica","Arauco","San Martín 335","Restaurantes y similares","Fuente de Soda","Sabor Raíz",0,2014,"13-05-2014"],["Jurídica","Arauco","Carrera 166 VILLA LOS TRONCOS, ARAUCO","Alojamiento turístico","Residencial","RESIDENCIAL GM",0,2014,"25-06-2014"],["Natural","Arauco","Avda Pratt S/N Sector Playa.","Restaurantes y similares","Comida Rápida","Kiosco Bahía",0,2014,"14-05-2014"],["Natural","Laraquete","GABRIELA MISTRAL 35","Alojamiento turístico","Residencial","RESIDENCIAL MAR Y SOL",0,2014,"12-05-2014"],["Natural","Laraquete","Pablo neruda 77- Laraquete","Alojamiento turístico","Residencial","RESIDENCIAL SAN VICENTE",0,2014,"13-05-2014"],["Natural","Laraquete","Alonso de Ovalle 8","Alojamiento turístico","Residencial","PENSION DON PIRO",0,2014,"15-05-2014"],["Natural","Llico","Caleta Llico, Sector playa s/n","Restaurantes y similares","Restaurante","Restaurant Horizonte",0,2014,"23-05-2014"],["Natural","Llico","Kilómetro 21 Camino a Llico S/N","Restaurantes y similares","Restaurante","Restaurante Holiday Residence Park",0,2015,"09-03-2015"],["Natural","Laraquete","Mariano Latorre 109","Restaurantes y similares","Cocinería","Cocinería Cuchy´s",0,2015,"22-08-2015"],["Jurídica","Arauco","Pedro de Valdivia 526","Tour operador","Receptivo","Arauco On Tour",0,2015,"03-11-2015"],["Natural","Laraquete","Calle Los Laureles 505","Servicios de Producción Artesanal","Artesanía Independiente","Artesanía LIM, Piedra Cruz",1,2015,"12-11-2015"],["Jurídica","Arauco","Esmeralda 80","Alojamiento turístico","Hostería","HOSTERIA ARAUCO",0,2016,"08-04-2016"],["Natural","Laraquete","Mariano Latorre s/n","Restaurantes y similares","Comida Rápida","El Rincón del Tio",0,2017,"08-08-2017"],["Jurídica","Laraquete","Los copihues 94","Alojamiento turístico","Residencial","Residencial Alexito",0,2018,"29-08-2018"],["Jurídica","Arauco","CAMINO PUBLICO ARAUCO - TUBUL S/N","Alojamiento turístico","Hotel","HOTEL COSTA ARAUCO",0,2018,"01-10-2018"],["Natural","Arauco","Dato Protegido","Guías de Turismo","General","PAULA NAIL MONSALVE VENEGAS",1,2019,"10-04-2019"],["Jurídica","Carampangue","MONSALVE 126","Alojamiento turístico","Hostal","HOSTAL CARAMPANGUE",0,2019,"09-05-2019"],["Jurídica","Arauco","ESMERALDA 87","Alojamiento turístico","Hostal","HOSTAL ITAF",0,2019,"24-07-2019"],["Jurídica","Arauco","FUNDO SANTA AURORA KM 3.5 CAMINO ARAUCO TUBUL S/N","Restaurantes y similares","Restaurante","QUINCHO GRANJA RESTAURANTE SPA",0,2019,"16-10-2019"],["Jurídica","Llico","CALETA LLICO S/N","Servicios de esparcimiento","Otros Esparcimientos","AQUALLIKO ARRIENDO DE KAYAK",0,2019,"08-11-2019"],["Natural","Punta Lavapié","Puerto bravo s/n","Tour operador","Domestico o interno","Barco Pirata El Gringo",0,2020,"12-02-2020"],["Jurídica","Arauco","O'Higgins 43","Tour operador","Receptivo y emisivo","Turismo Arauco Aventura",0,2020,"04-03-2020"],["Natural","Arauco","Dato Protegido","Guías de Turismo","Local","Diego Alfonso Freire Ávila",0,2020,"23-06-2020"],["Jurídica","Arauco","Avenida prat s/n sector playa s/n","Restaurantes y similares","Restaurante","Jardin Marino",1,2020,"31-08-2020"],["Natural","Horcones","Lote 3 A - ruta 160 Km 54 lado norte - Carampangue S/N 341 villa los castaños, las Tórtolas 341, Arauco","Alojamiento turístico","Cabañas","Cabañas Rukamallin",1,2022,"24-05-2022"],["Jurídica","Arauco","Avenida prat s/n sector playa s/n","Tour operador","Domestico o interno","Conexión Experiencias",1,2020,"04-11-2020"],["Jurídica","Llico","CALETA LLICO S/N","Turismo aventura","Pesca Recreativa - Pesca con Mosca","Aqualliko - Pesca Recreativa",1,2024,"06-11-2024"],["Natural","Llico","Emplanada S/N 0","Restaurantes y similares","Restaurante","Restorant vista al mar",0,2020,"27-10-2020"],["Natural","Arauco","Esmeralda 107","Restaurantes y similares","Restaurante","AYEKANTUN",0,2020,"04-11-2020"],["Natural","Arauco","Ohiggins S/N S/n","Restaurantes y similares","Restaurante","Limoncello Restaurat",0,2020,"24-11-2020"],["Natural","Llico","Emplanada de Llico S/N sector playa 0","Restaurantes y similares","Restaurante","Restaurant Peumayen",0,2020,"06-11-2020"],["Natural","Arauco","Caupolican 50556","Restaurantes y similares","Cocinería","Restaurante El Che",0,2020,"02-11-2020"],["Jurídica","Arauco","caupolican 450 caupolican 450 A","Restaurantes y similares","Restaurante","Restobar Millahue",0,2020,"09-11-2020"],["Natural","Llico","calle principal s/n","Restaurantes y similares","Restaurante","ONDE PELU",0,2020,"09-11-2020"],["Natural","Arauco","Dato Protegido","Guías de Turismo","General","Nicole Flores Saez",0,2021,"03-05-2021"],["Natural","Carampangue","ConumoS/n carampangue 0 0 No","Alojamiento turístico","Camping o Recinto de Campamento","Camping conumo",0,2023,"13-01-2023"],["Natural","Arauco","Dato Protegido","Guías de Turismo","Especializado en Turismo Aventura","TANYA RIOS URIBE",0,2023,"17-10-2023"],["Natural","Laraquete","Gabriela Mistral 555","Alojamiento turístico","Hostería","Hosteria Piedra Cruz",0,2021,"08-09-2021"],["Jurídica","Las Peñas","FUNDO LAS PEÑAS S/N - Km 9,5 Camino a Tubul.","Alojamiento turístico","Cabañas","ANTULAFKEN",0,2021,"14-12-2021"],["Jurídica","Laraquete","Estacion SN","Tour operador","Receptivo y emisivo","Kuyem Geoturismo",0,2022,"13-06-2022"],["Natural","Arauco","caupolican 293 los durznos 107","Restaurantes y similares","Restaurante","RINCONADA PERUANA",0,2022,"25-08-2022"],["Natural","Arauco","los sauces oriente 759 arauco","Servicios de Producción Artesanal","Manualidades","Retablos Arauco",0,2022,"22-09-2022"],["Natural","Arauco","Pje 3 35 Arauco","Servicios de Producción Artesanal","Manualidades","Patagonia Magallanica",0,2022,"22-09-2022"],["Natural","Arauco","Villa las Araucarias pasaje 2 210","Servicios de Souvenir","Souvenirs","Witral Arauco",0,2022,"06-10-2022"],["Natural","Arauco","Avenida Prat sin número sector playa de Arauco","Restaurantes y similares","Comida Rápida","GASTRONICO CAULLAN",0,2022,"30-09-2022"],["Natural","Rumena","Sector playa Rumena sin numero","Restaurantes y similares","Restaurante","El Pacifico",0,2022,"06-10-2022"],["Natural","Carampangue","Conumo Alto 0 0 0","Servicios de Souvenir","Souvenirs","Cristy Creaciones",0,2022,"06-10-2022"],["Jurídica","Arauco","Esmeralda 80","Restaurantes y similares","Restaurante","Restaurant Hosteria Arauco",0,2022,"05-12-2022"],["Natural","Arauco","Villa esmeralda 1A","Servicios de Souvenir","Souvenirs","Alma Ancestral",0,2023,"17-03-2023"],["Jurídica","Arauco","Avenida prat s/n sector playa s/n","Turismo aventura","Deslizamiento sobre olas - Surf","Conexión Experiencias",1,2023,"24-07-2023"],["Jurídica","Arauco","Avenida prat s/n sector playa s/n","Turismo aventura","Observación de flora y fauna","Conexión Experiencias - Observación de Flora y Fauna",1,2023,"07-11-2023"],["Jurídica","Arauco","Avenida prat s/n sector playa s/n","Servicios de esparcimiento","Otros Esparcimientos","Conexión Experiencias - Yoga de la Risa",1,2023,"04-08-2023"],["Jurídica","Arauco","Avenida prat s/n sector playa s/n","Servicios de esparcimiento","Otros Esparcimientos","Conexión Experiencias- Snorkel",1,2023,"04-08-2023"],["Jurídica","Arauco","Avenida prat s/n sector playa s/n","Servicios deportivos","Arriendo de Equipos","Conexión Experiencias - Arriendo de equipos de surf y bodyboard",1,2023,"04-08-2023"],["Jurídica","Arauco","Av. Arturo Prat 458","Alojamiento turístico","Hostal","HOSTAL MARIVENT",0,2025,"04-06-2025"],["Natural","Arauco","Dato Protegido","Guías de Turismo","General","Paola Gonzalez Victoriano",0,2023,"02-10-2023"],["Natural","Arauco","O´Higgins 381","Transporte de Pasajeros Vía Terrestre","Buses de turismo","Fertur",0,2024,"05-04-2024"],["Jurídica","Arauco","Avenida Prat 134","Restaurantes y similares","Restaurante","RESTAURANTE EL VERGEL",0,2024,"15-04-2024"],["Natural","Arauco","Avenida Prat 6","Servicios de Producción Artesanal","Artesanía Tradicional y/o Contemporánea","KUEROS ARAUCO",0,2024,"15-04-2024"],["Natural","Arauco","Piedra Cruz, Sector el Cajón Laraquete 2","Alojamiento turístico","Hostal","Hospedaje Donde La Pilo",0,2024,"16-04-2024"],["Natural","Arauco","Los Laureles 75","Restaurantes y similares","Restaurante","Restaurante Nahuen",0,2024,"17-04-2024"],["Natural","Arauco","Dato Protegido","Guías de Turismo","Especializado en Turismo Aventura","Paola Gonzalez Victoriano",0,2024,"22-04-2024"],["Jurídica","Laraquete","Pje A. Blest Gana 8","Alojamiento turístico","Hostal","EL HELECHO",0,2024,"29-11-2024"],["Natural","Llico","Dato Protegido","Guías de Turismo","Local","Rodrigo Jerez Martínez",0,2024,"03-09-2024"],["Jurídica","Arauco","Cochrane 560","Alojamiento turístico","Hotel","HOTEL EL ARRIERO",0,2024,"26-09-2024"],["Jurídica","Llico","Caleta Llico SN","Turismo aventura","Paseos Náuticos","Aqualliko - Tour Playa Trauko",1,2024,"06-11-2024"],["Jurídica","Llico","Caleta Llico S-N","Turismo aventura","Paseos Náuticos","Aqualliko - Tour Playa Trana y Punta Lavapié",1,2024,"06-11-2024"],["Jurídica","Llico","Caleta Llico S.N","Turismo aventura","Paseos Náuticos","Aqualliko - Tour Isla Santa María Puerto Sur",1,2024,"06-11-2024"],["Jurídica","Llico","Caleta Llico S.N.","Turismo aventura","Paseos Náuticos","Aqualliko - Tour de Avistamiento de Aves Pelágicas",1,2024,"06-11-2024"],["Jurídica","Arauco","Fundo Yamileth s/n","Tour operador","Domestico o interno","RUTA TURISTICA ARAUCO",0,2025,"07-11-2025"],["Natural","Laraquete","Fernando Santiban Laraquete 24","Alojamiento turístico","Residencial","Residencial El Despertar",0,2025,"12-03-2025"],["Natural","Carampangue","MARCO RIVERA 49","Alojamiento turístico","Residencial","Residencial Pangalito",0,2025,"10-04-2025"],["Natural","Laraquete","Los Acacios 91","Alojamiento turístico","Residencial","HOSPEDAJE INAJ",1,2025,"04-06-2025"],["Natural","Laraquete","Gabriela mistral 61 Cerca del control de carabineros Laraquete","Alojamiento turístico","Hotel","HOTEL LA PERGOLA",0,2025,"04-06-2025"],["Natural","Arauco","Av. Arturo Prat 82","Alojamiento turístico","Hostería","LA TERRAZA CENTRAL",0,2025,"04-06-2025"],["Natural","Arauco","Arturo Prat S/n","Restaurantes y similares","Comida Rápida","A Tu Gusto",0,2025,"03-06-2025"],["Jurídica","Arauco","Camino Arauco-Tubul s/n cruce nine km 5,2","Restaurantes y similares","Salón de Té o Café","CAFE PANORÁMICO",0,2025,"03-06-2025"],["Natural","Llico","calle principal s/n","Restaurantes y similares","Pub","Onde Pelu",0,2025,"04-06-2025"],["Natural","Llico","Camino Principal sector playa sn","Restaurantes y similares","Restaurante","Corazón Marino",0,2025,"04-06-2025"],["Natural","Arauco","Caupolicán 350 1 Los walles","Restaurantes y similares","Servicio Móvil de comida","BIGMAXX",0,2025,"25-08-2025"],["Natural","Arauco","Dato Protegido","Guías de Turismo","Local","Felipe Daniel Ulloa Quilamán",0,2025,"25-09-2025"],["Natural","Carampangue","Cruce Norte sin numero","Restaurantes y similares","Restaurante","Restaurante La Vicky y la Gaby",0,2026,"25-03-2026"],["Jurídica","Arauco","Avenida Arturo Prat 17","Restaurantes y similares","Servicio Móvil de comida","Arauco Wok",0,2026,"21-07-2026"],["Jurídica","Laraquete","Los copihues 94","Restaurantes y similares","Restaurante","Restaurante Alexito",0,2026,"21-07-2026"],["Natural","Laraquete","Alonso de Ercilla 24","Alojamiento turístico","Residencial","PENSION LOZANO",0,2026,"21-07-2026"],["Natural","Arauco","Av Prat 105","Restaurantes y similares","Comida Rápida","Bros Burger",0,2026,"30-07-2026"],["Jurídica","Arauco","Cochrane 585","Restaurantes y similares","Comida Rápida","IL PIZZOTON",1,2026,"30-07-2026"],["Jurídica","Arauco","Prat 155 Local Pollo y Costilla","Restaurantes y similares","Comida Rápida","Pollo y Costilla",0,2026,"31-07-2026"]];const LOC={"Arauco": [-37.2492, -73.3111], "Laraquete": [-37.1739, -73.1903], "Carampangue": [-37.2563, -73.2318], "Llico": [-37.1962, -73.5644], "Punta Lavapié": [-37.1501, -73.5808], "Ramadillas": [-37.3075, -73.2594], "Las Peñas": [-37.236, -73.395], "Horcones": [-37.207, -73.2], "Rumena": [-37.182, -73.596]};
+const $=id=>document.getElementById(id);const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const fmt=n=>Number(n).toLocaleString('es-CL');const pct=(a,b)=>b?(a/b*100).toFixed(1).replace('.',',')+'%':'–';
+const nrm=x=>String(x||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
+let fT='',fL='',fV='';
+const TS=[...new Set(R.map(r=>r[3]))].sort((a,b)=>R.filter(r=>r[3]===b).length-R.filter(r=>r[3]===a).length);
+const LS=Object.keys(LOC).sort((a,b)=>R.filter(r=>r[1]===b).length-R.filter(r=>r[1]===a).length);
+$('fT').innerHTML+=TS.map(t=>`<option>${esc(t)}</option>`).join('');$('fL').innerHTML+=LS.map(t=>`<option>${esc(t)}</option>`).join('');
+const fil=(o={})=>R.filter(r=>(o.t??fT)===''||r[3]===(o.t??fT)).filter(r=>(o.l??fL)===''||r[1]===(o.l??fL)).filter(r=>(o.v??fV)===''||String(r[6])===(o.v??fV));
+let map=null,CL=null;
+function initMap(){if(!window.L){$('map').innerHTML='<p style="padding:20px;color:#041a3d">No se pudo cargar el mapa.</p>';return}
+ map=L.map('map',{attributionControl:false,minZoom:9,maxZoom:14,zoomSnap:.25,maxBounds:[[-37.75,-74.2],[-36.85,-72.5]]});
+ map.createPane('base').style.zIndex=200;
+ L.imageOverlay('mapa_base.webp',[[-37.45263688716259,-73.75751085923294],[-37.132885157868415,-72.95429473332823]],{pane:'base',interactive:false}).addTo(map);
+ map.fitBounds([[-37.33,-73.66],[-37.12,-73.07]]);L.control.scale({imperial:false,position:'bottomleft'}).addTo(map);CL=L.layerGroup().addTo(map);}
+function drawMap(){if(!map)return;CL.clearLayers();const base=fil({l:''}),mx=Math.max(1,...LS.map(l=>R.filter(r=>r[1]===l).length));const rr=n=>n?5+24*Math.sqrt(n/mx):0;
+ LS.forEach(l=>{const a=base.filter(r=>r[1]===l),t=a.length,v=a.filter(r=>r[6]).length;if(!t)return;const on=fL===l,dim=fL&&!on;
+  const c1=L.circleMarker(LOC[l],{radius:rr(t),color:on?'#041a3d':'#fff',weight:on?3:1.5,fillColor:'#8a97a8',fillOpacity:dim?.35:.85}).addTo(CL);
+  if(v)L.circleMarker(LOC[l],{radius:rr(v),color:'#fff',weight:1,fillColor:'#3fa66b',fillOpacity:dim?.4:.95,interactive:false}).addTo(CL);
+  c1.bindTooltip(`<b>${esc(l)}</b><br>${t} registros · ${v} vigentes (${pct(v,t)})`,{direction:'top'});c1.on('click',()=>{fL=fL===l?'':l;$('fL').value=fL;upd()});
+  L.marker(LOC[l],{icon:L.divIcon({className:'',html:`<div class="mlab" style="transform:translate(${rr(t)+4}px,-8px)">${esc(l)} · ${t}</div>`,iconSize:[0,0]}),interactive:false}).addTo(CL)});}
+function bars(){const base=fil({t:''}),mx=Math.max(1,...TS.map(t=>base.filter(r=>r[3]===t).length));
+ $('ctT').textContent='Registros por tipo de servicio'+(fL?' · '+fL:'');
+ $('bT').innerHTML=TS.map(t=>{const a=base.filter(r=>r[3]===t),y=a.filter(r=>r[6]).length,n=a.length-y;if(!a.length)return '';
+  return `<button class="pb${fT===t?' on':''}" data-t="${esc(t)}" title="${esc(t)}: ${y} vigentes, ${n} no vigentes"><span>${esc(t)}</span><span class="tr"><s style="width:${y/mx*100}%;background:#3fa66b"></s><s style="width:${n/mx*100}%;background:#8a97a8"></s></span><b>${a.length}</b></button>`}).join('')||'<p class="s">Sin registros</p>';
+ $('bT').querySelectorAll('.pb').forEach(b=>b.addEventListener('click',()=>{fT=fT===b.dataset.t?'':b.dataset.t;$('fT').value=fT;upd()}));}
+function years(){const a=fil(),Y=[];for(let y=2011;y<=2026;y++)Y.push(y);const el=$('yr'),W=Math.max(300,el.clientWidth),H=Math.max(150,Math.min(260,el.parentElement.clientHeight-70)),L0=26,B=22,T0=14;
+ const cnt=Y.map(y=>[a.filter(r=>r[7]===y&&r[6]).length,a.filter(r=>r[7]===y&&!r[6]).length]);const mx=Math.max(4,...cnt.map(c=>c[0]+c[1]));const st=Math.ceil(mx/4);const top=st*4;
+ const bw=(W-L0-4)/Y.length,yy=v=>T0+(H-T0-B)*(1-v/top);let g='';
+ for(let i=0;i<=4;i++){const v=st*i;g+=`<line x1="${L0}" x2="${W}" y1="${yy(v)}" y2="${yy(v)}" stroke="rgba(255,255,255,.1)"/><text x="${L0-4}" y="${yy(v)+4}" text-anchor="end" font-size="11" fill="#c3d6ef">${v}</text>`}
+ Y.forEach((y,i)=>{const [v,n]=cnt[i],x=L0+i*bw+bw*.15,w=bw*.7;
+  g+=`<rect x="${x}" y="${yy(v+n)}" width="${w}" height="${yy(v)-yy(v+n)}" fill="#8a97a8"/><rect x="${x}" y="${yy(v)}" width="${w}" height="${yy(0)-yy(v)}" fill="#3fa66b"><title>${y}: ${v+n} inscritos (${v} hoy vigentes)</title></rect>`;
+  if(v+n)g+=`<text x="${x+w/2}" y="${yy(v+n)-3}" text-anchor="middle" font-size="11" fill="#fff">${v+n}</text>`;
+  if(i%3===0)g+=`<text x="${x+w/2}" y="${H-6}" text-anchor="middle" font-size="11" fill="#c3d6ef">${y}</text>`});
+ el.innerHTML=`<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Registros por año de inscripción">${g}</svg>`;}
+function upd(){const a=fil(),base=fil({v:''}),v=base.filter(r=>r[6]).length;
+ $('k1').textContent=fmt(a.length);$('k1s').textContent=[fT||'Todos los servicios',fL||'toda la comuna'].join(' · ')+(fV===''?'':fV==='1'?' · vigentes':' · no vigentes');
+ $('k2').textContent=pct(v,base.length);$('k2s').textContent=`${v} vigentes · ${base.length-v} no vigentes`;
+ const al=fil({t:'Alojamiento turístico'}),alb=fil({t:'Alojamiento turístico',v:''}),av=alb.filter(r=>r[6]).length;
+ $('k3').textContent=fmt(al.length);$('k3s').textContent=`registros (${av} vigentes de ${alb.length})`;
+ const rc=a.filter(r=>r[7]>=2022);$('k4').textContent=fmt(rc.length);$('k4s').textContent=`${pct(rc.length,a.length)} de los registros · ${rc.filter(r=>r[6]).length} hoy vigentes`;
+ const q=nrm($('q').value.trim());const vis=a.filter(r=>!q||nrm([r[5],r[4],r[3],r[2],r[1]].join(' ')).includes(q));
+ $('lt').textContent=`Listado de prestadores (${vis.length})`;
+ $('tab').querySelector('tbody').innerHTML=vis.slice().sort((x,y)=>y[6]-x[6]||x[5].toLocaleUpperCase('es-CL').localeCompare(y[5].toLocaleUpperCase('es-CL'),'es')).map(r=>`<tr><td>${esc(r[5].toLocaleUpperCase('es-CL'))}<br><small>${esc(r[0])} · inscrito ${esc(r[8])}</small></td><td>${esc(r[3])}<br><small>${esc(r[4])}</small></td><td>${esc(r[1])}<br><small>${esc(r[2])}</small></td><td><span class="vg ${r[6]?'vy':'vn'}">${r[6]?'Vigente':'No vigente'}</span></td></tr>`).join('')||'<tr><td colspan="4">Sin resultados</td></tr>';
+ bars();years();drawMap();}
+$('fT').addEventListener('change',e=>{fT=e.target.value;upd()});$('fL').addEventListener('change',e=>{fL=e.target.value;upd()});$('fV').addEventListener('change',e=>{fV=e.target.value;upd()});$('q').addEventListener('input',upd);
+$('rs').addEventListener('click',()=>{fT=fL=fV='';$('fT').value=$('fL').value=$('fV').value='';$('q').value='';upd()});
+window.addEventListener('resize',()=>{years();map&&map.invalidateSize()});
+initMap();upd();
+}</script></body></html>
