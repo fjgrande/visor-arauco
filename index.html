@@ -691,6 +691,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
 .lgd{background:rgba(7,42,92,.92);color:var(--ink);padding:8px 10px;font-size:13px;border:1px solid var(--edge)}.lgd div{display:flex;align-items:center;gap:7px;margin:2px 0}.lgd i{width:12px;height:12px;border-radius:50%;display:inline-block;border:2px solid}.lgd .ln{width:22px;border-top:3px dotted #6b6b6b;height:0}
 .src{font-size:11.5px;color:var(--mute);background:var(--pn);padding:4px 14px;border-top:1px solid var(--edge)}
 .leaflet-tooltip{font:13px "Source Sans 3",sans-serif}
+.leaflet-bar a.leaflet-home-btn{display:flex;align-items:center;justify-content:center}
 @media(max-width:700px){.logos img{height:24px}#q{width:100%}.leaflet-popup-content{width:280px!important}}
 </style></head><body><div class="wrap">
 <div class="logos" role="group" aria-label="Instituciones participantes"><img class="gore" src="logos/gore.png" alt="Gobierno Regional del Biobío"><img src="logos/muni.png" alt="Municipalidad de Arauco"><img src="logos/pladetur.png" alt="PLADETUR Arauco, Plan de Desarrollo Turístico"><img class="rau" src="logos/rau.png" alt="RAU Consultores en Turismo"></div>
@@ -698,7 +699,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
 <div class="chips" role="group" aria-label="Filtrar por categoría"><button class="chip" data-k="Natural" aria-pressed="true"><i style="background:var(--nat)"></i>Natural</button><button class="chip" data-k="Cultural" aria-pressed="true"><i style="background:var(--cul)"></i>Cultural</button></div>
 <input id="q" type="search" placeholder="Buscar atractivo…" aria-label="Buscar atractivo por nombre" list="dl"><datalist id="dl"></datalist><span id="n"></span></div>
 <div id="map" role="application" aria-label="Mapa de atractivos turísticos de Arauco"></div>
-<div class="src">Mapa base: Mapa Base Comunal de Arauco, RAU Consultores para la Municipalidad de Arauco, dic. 2026 · Fichas: Catastro Nacional de Recursos Turísticos 2026 (Municipalidad de Arauco) y atractivos propuestos por el equipo técnico · Fotografías: Wikimedia Commons</div>
+<div class="src">Mapa base: Thunderforest Atlas (© Thunderforest · datos © OpenStreetMap contributors) · Fichas: Catastro Nacional de Recursos Turísticos 2026 (Municipalidad de Arauco) y atractivos propuestos por el equipo técnico · Fotografías: Wikimedia Commons</div>
 </div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"></script>
 <script>
@@ -706,11 +707,11 @@ const BASE={"type":"FeatureCollection","features":[{"type":"Feature","properties
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const col=k=>k==='Cultural'?'#d0602e':'#2e8b57';
 const PREC={e:'Georreferenciada',a:'Aproximada (localidad o sector)',r:'Referencial: validar con el municipio'};
-const map=L.map('map',{zoomControl:true,minZoom:9,maxZoom:16,maxBounds:[[-37.75,-74.2],[-36.85,-72.5]],attributionControl:false});
-map.createPane('base').style.zIndex=300;
-L.imageOverlay('mapa_base.webp',[[-37.45263688716259, -73.75751085923294], [-37.132885157868415, -72.95429473332823]],{pane:'base',interactive:false}).addTo(map);
+const map=L.map('map',{zoomControl:true,minZoom:9,maxZoom:18,maxBounds:[[-37.75,-74.2],[-36.85,-72.5]],attributionControl:false});
+L.tileLayer('https://api.thunderforest.com/atlas/{z}/{x}/{y}.png?apikey=a91eaae8382c47b0a5edcd577df0cd25',{maxZoom:18}).addTo(map);
 L.geoJSON(BASE,{style:f=>({color:'#6b6b6b',weight:f.properties.n==='Arauco'?3:1.5,fill:false,dashArray:f.properties.n==='Arauco'?'1 6':'1 5',lineCap:'round'}),interactive:false}).addTo(map);
 const HOME=[[-37.43,-73.72],[-37.14,-73.06]];map.fitBounds(HOME);addEventListener('load',()=>{map.invalidateSize();map.fitBounds(HOME)});
+const hc=L.control({position:'topleft'});hc.onAdd=()=>{const d=L.DomUtil.create('div','leaflet-bar leaflet-control');const a=L.DomUtil.create('a','leaflet-home-btn',d);a.href='#';a.title='Volver a la vista inicial de Arauco';a.setAttribute('role','button');a.setAttribute('aria-label','Volver a la vista inicial de Arauco');a.innerHTML='<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20h5v-6h4v6h5V9.5"/></svg>';L.DomEvent.disableClickPropagation(d);L.DomEvent.on(a,'click',e=>{L.DomEvent.preventDefault(e);map.fitBounds(HOME)});return d};hc.addTo(map);
 function ficha(p){
  const row=(a,b)=>`<tr><td>${a}</td><td>${esc(b)}</td></tr>`;
  const sec=(h,t)=>t?`<h3>${h}</h3><p>${esc(t).replace(/\n/g,'<br>')}</p>`:`<h3>${h}</h3><p><em>Sin información en el catastro</em></p>`;

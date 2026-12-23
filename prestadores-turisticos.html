@@ -686,7 +686,7 @@ select:focus-visible,button:focus-visible,input:focus-visible{outline:2px solid 
 .card .h{font-size:13px;align-self:stretch;line-height:1.25}.card .n{font-weight:300;font-size:clamp(28px,2.8vw,36px);line-height:1.05;margin:4px 0;font-variant-numeric:tabular-nums}.card .s{font-size:13px;color:var(--mute)}
 .kp{grid-column:1;grid-row:1/3;display:flex;flex-direction:column;gap:6px;min-height:0}.kp .card{flex:1 1 0;min-height:0}
 #mapcard{grid-column:2;grid-row:1;position:relative;padding:0}#map{position:absolute;inset:0;background:#a8d4f3}
-.leaflet-container{background:#a8d4f3;font:inherit}.leaflet-bar a{background:#072a5c;color:var(--ink);border-color:var(--edge)}
+.leaflet-container{background:#a8d4f3;font:inherit}.leaflet-bar a{background:#072a5c;color:var(--ink);border-color:var(--edge)}.leaflet-bar a:hover{background:#0d3b7d}.leaflet-bar a.leaflet-home-btn{display:flex;align-items:center;justify-content:center}
 #lst{grid-column:3;grid-row:1/3;justify-content:flex-start;align-items:stretch;text-align:left}
 .ct{font-size:13px;color:var(--acc);font-weight:600;margin:0 0 6px;text-align:left;align-self:stretch}
 .bot{grid-column:2;grid-row:2;display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:6px;min-height:0}
@@ -725,7 +725,7 @@ select:focus-visible,button:focus-visible,input:focus-visible{outline:2px solid 
 <div class="card" id="mapcard"><div id="map" role="region" aria-label="Mapa de registros por localidad"></div>
 <div class="mlg"><div style="font-weight:600;color:var(--acc)">Registros por localidad</div><div><i style="background:var(--nov)"></i>Total</div><div><i style="background:var(--vig)"></i>Vigentes</div></div>
 <div class="note">Círculos ubicados en el centro de cada localidad (ubicación aproximada para Las Peñas, Horcones y Rumena). Clic para filtrar.</div>
-<div class="attr">Mapa base: PLADETUR Arauco (RAU Consultores)</div></div>
+<div class="attr">Mapa base: Thunderforest Atlas (© Thunderforest · © OpenStreetMap contributors)</div></div>
 <div class="bot">
 <div class="card"><div class="ct" id="ctT">Registros por tipo de servicio</div><div class="plg"><span><i style="background:var(--vig)"></i>Vigente</span><span><i style="background:var(--nov)"></i>No vigente</span></div><div id="bT"></div></div>
 <div class="card"><div class="ct">Registros según año de inscripción</div><div class="plg"><span><i style="background:var(--vig)"></i>Hoy vigente</span><span><i style="background:var(--nov)"></i>Hoy no vigente</span></div><div id="yr"></div></div>
@@ -743,12 +743,13 @@ const TS=[...new Set(R.map(r=>r[3]))].sort((a,b)=>R.filter(r=>r[3]===b).length-R
 const LS=Object.keys(LOC).sort((a,b)=>R.filter(r=>r[1]===b).length-R.filter(r=>r[1]===a).length);
 $('fT').innerHTML+=TS.map(t=>`<option>${esc(t)}</option>`).join('');$('fL').innerHTML+=LS.map(t=>`<option>${esc(t)}</option>`).join('');
 const fil=(o={})=>R.filter(r=>(o.t??fT)===''||r[3]===(o.t??fT)).filter(r=>(o.l??fL)===''||r[1]===(o.l??fL)).filter(r=>(o.v??fV)===''||String(r[6])===(o.v??fV));
-let map=null,CL=null;
+let map=null,CL=null;const HOME=[[-37.33,-73.66],[-37.12,-73.07]];
 function initMap(){if(!window.L){$('map').innerHTML='<p style="padding:20px;color:#041a3d">No se pudo cargar el mapa.</p>';return}
- map=L.map('map',{attributionControl:false,minZoom:9,maxZoom:14,zoomSnap:.25,maxBounds:[[-37.75,-74.2],[-36.85,-72.5]]});
- map.createPane('base').style.zIndex=200;
- L.imageOverlay('mapa_base.webp',[[-37.45263688716259,-73.75751085923294],[-37.132885157868415,-72.95429473332823]],{pane:'base',interactive:false}).addTo(map);
- map.fitBounds([[-37.33,-73.66],[-37.12,-73.07]]);L.control.scale({imperial:false,position:'bottomleft'}).addTo(map);CL=L.layerGroup().addTo(map);}
+ map=L.map('map',{attributionControl:false,minZoom:9,maxZoom:18,maxBounds:[[-37.75,-74.2],[-36.85,-72.5]]});
+ L.tileLayer('https://api.thunderforest.com/atlas/{z}/{x}/{y}.png?apikey=a91eaae8382c47b0a5edcd577df0cd25',{maxZoom:18}).addTo(map);
+ map.fitBounds(HOME);
+ const hc=L.control({position:'topleft'});hc.onAdd=()=>{const d=L.DomUtil.create('div','leaflet-bar leaflet-control');const a=L.DomUtil.create('a','leaflet-home-btn',d);a.href='#';a.title='Volver a la vista inicial de Arauco';a.setAttribute('role','button');a.setAttribute('aria-label','Volver a la vista inicial de Arauco');a.innerHTML='<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20h5v-6h4v6h5V9.5"/></svg>';L.DomEvent.disableClickPropagation(d);L.DomEvent.on(a,'click',e=>{L.DomEvent.preventDefault(e);map.fitBounds(HOME)});return d};hc.addTo(map);
+ L.control.scale({imperial:false,position:'bottomleft'}).addTo(map);CL=L.layerGroup().addTo(map);}
 function drawMap(){if(!map)return;CL.clearLayers();const base=fil({l:''}),mx=Math.max(1,...LS.map(l=>R.filter(r=>r[1]===l).length));const rr=n=>n?5+24*Math.sqrt(n/mx):0;
  LS.forEach(l=>{const a=base.filter(r=>r[1]===l),t=a.length,v=a.filter(r=>r[6]).length;if(!t)return;const on=fL===l,dim=fL&&!on;
   const c1=L.circleMarker(LOC[l],{radius:rr(t),color:on?'#041a3d':'#fff',weight:on?3:1.5,fillColor:'#8a97a8',fillOpacity:dim?.35:.85}).addTo(CL);
